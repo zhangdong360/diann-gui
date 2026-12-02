@@ -88,7 +88,7 @@
 # 版本要求: SIF 镜像需要 apptainer ≥ 1.0 或 singularity ≥ 3.0 (SIF 自 Singularity 3.0 起)。
 # singularity 2.x (含 conda-forge 的 2.4.6) 只能读 squashfs/ext3 的 .simg, 对 .sif 会报
 # "Unknown image format/type"; GUI 候选会标「⚠ 不支持 SIF」, 并在提交前直接拦下。
-# 运行时在「1. apptainer 运行环境」里选择 (自动识别 PATH 与下列目录, 解析版本后
+# 运行时在「项目环境参数 → 1. apptainer 运行环境」里选择 (自动识别 PATH 与下列目录, 解析版本后
 # 列入候选; 识别不到时可手动输入路径并验证)。这里的目录同时作为作业脚本的
 # 回退搜索目录 (存在 <目录>/apptainer 或 <目录>/singularity 即采用)。
 # APPTAINER_PATHS <- c("/share/app/conda/conda24/envs/apptainer/bin")

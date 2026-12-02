@@ -122,3 +122,47 @@ test_that("apptainer 选项写入 params_ready 与脚本模板", {
   expect_match(core_src, "APPTAINER_BIN", fixed = TRUE)
   expect_match(core_src, "\"$APPTAINER_BIN\" exec", fixed = TRUE)
 })
+
+test_that("v1.17 环境页归属: apptainer/SIF 控件只在 env 页, 不在提交页", {
+  skip_no_source()
+  ui_src <- paste(readLines(file.path(PROJECT_ROOT, "R", "ui.R"), warn = FALSE), collapse = "\n")
+  i1 <- regexpr('tabItem\\(tabName = "env"', ui_src)
+  i2 <- regexpr('tabItem\\(tabName = "analysis"', ui_src)
+  expect_true(i1 > 0 && i2 > i1)
+  env_src <- substr(ui_src, i1, i2)
+  ana_src <- substr(ui_src, i2, nchar(ui_src))
+  for (id in c("apptainer_version", "refresh_apptainer", "use_custom_apptainer",
+               "verify_apptainer", "apptainer_display", "apt_check_display",
+               "sif_version", "use_custom_sif", "sif_pick", "verify_sif",
+               "verify_sif_deep", "sif_identify_all", "sif_display")) {
+    expect_true(grepl(paste0('"', id, '"'), env_src, fixed = TRUE), info = paste("env 缺", id))
+    expect_false(grepl(paste0('"', id, '"'), ana_src, fixed = TRUE), info = paste("提交页仍含", id))
+  }
+})
+
+test_that("v1.17 旧盒号与旧入口引用不残留 (历史 changelog 除外)", {
+  skip_no_source()
+  files <- c(
+    list.files(file.path(PROJECT_ROOT, "R"), pattern = "\\.R$", full.names = TRUE),
+    file.path(PROJECT_ROOT, c("README.md", "README.zh-CN.md")),
+    file.path(PROJECT_ROOT, "inst", "config", "config.example.R"),
+    list.files(file.path(PROJECT_ROOT, "docs"), pattern = "\\.(md|html)$", full.names = TRUE)
+  )
+  files <- files[file.exists(files)]
+  files <- files[!grepl("changelog-data\\.R$", files)]
+  stale <- c("3. 文件与数据库", "4. 输出设置", "5. 分析参数", "6. Slurm 资源",
+             "6. 运行资源 (本地)", "7. 命令预览与提交")
+  hits <- character(0)
+  for (f in files) {
+    txt <- paste(readLines(f, warn = FALSE), collapse = "\n")
+    for (s in stale) if (grepl(s, txt, fixed = TRUE)) hits <- c(hits, paste(basename(f), "->", s))
+  }
+  expect_length(hits, 0)
+  if (length(hits)) fail(paste(hits, collapse = "; "))
+  # 正向: 运行环境/镜像的提示文案必须指向新位置 (避免只删旧字符串却漏改文案)
+  for (f in c("server.R", "doctor.R")) {
+    src <- paste(readLines(file.path(PROJECT_ROOT, "R", f), warn = FALSE), collapse = "\n")
+    expect_match(src, "项目环境参数 → 1. apptainer 运行环境", fixed = TRUE, info = f)
+  }
+})
+

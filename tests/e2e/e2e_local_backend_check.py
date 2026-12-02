@@ -415,26 +415,15 @@ def run_browser(fx, url):
         drv.get(url)
         WebDriverWait(drv, 120).until(EC.presence_of_element_located((By.ID, "submit_job")))
         wait_until(connected, 30)
+        # v1.17: 首页为默认落地页; apptainer/SIF 回显在「项目环境参数」页,
+        # 提交相关控件仍在「提交分析」页 —— 先到环境页做启动识别断言。
+        go_tab("env")
         # 等启动期服务端输入同步完成 (apptainer_display 有回显) 再开始交互, 避免首轮输入竞态
         wait_until(lambda: len(elem_text("apptainer_display")) > 3, 30)
         time.sleep(1)
         scan_errors("load")
         check("页面加载后 Shiny 会话连接正常", connected(), "", failures)
 
-        # ---- local 模式 UI 契约 ----
-        check("提交按钮文案为「提交本地任务」",
-              "本地" in drv.find_element(By.ID, "submit_job").text,
-              drv.find_element(By.ID, "submit_job").text, failures)
-        check("头部标注执行后端「本地单机」", "本地单机" in body_text(), "", failures)
-        check("local 模式无 sinfo 集群节点表",
-              len(drv.find_elements(By.ID, "sinfo_table")) == 0, "", failures)
-        go_tab("monitor")
-        check("监控页标题为「本地运行任务」", "本地运行任务" in body_text(), "", failures)
-        check("取消按钮文案为「取消该作业」", "取消该作业" in body_text(), "", failures)
-        check("日志盒标题为 local-<ID>.out 尾部",
-              "local-<ID>.out" in body_text(), "", failures)
-        check("local 模式监控页无 sinfo 盒", "集群节点资源 (sinfo)" not in body_text(), "", failures)
-        go_tab("analysis")
 
         # ---- 启动自动识别: 假 apptainer / 假 SIF 应被自动发现并默认选中 ----
         apt_ok = wait_until(lambda: str(fx["apptainer"]) in elem_text("apptainer_display"), 30)
@@ -443,10 +432,6 @@ def run_browser(fx, url):
         sif_ok = wait_until(lambda: str(fx["sif"]) in elem_text("sif_display"), 30)
         check("自动扫描到假 SIF 并默认选中 (SIF_DIRS)", sif_ok,
               "display=%s" % elem_text("sif_display")[:160], failures)
-        # v1.13: 模式 banner
-        check("提交页模式提示条为「当前执行后端：本地单机（无 Slurm）」",
-              "当前执行后端：本地单机（无 Slurm）" in elem_text("backend_banner"),
-              elem_text("backend_banner")[:160], failures)
         # v1.13: 任意文件名可见; ignoreInit — 页面加载不跑容器 (回显"未识别"),
         # 点「识别所有未识别镜像」后才在容器内实测并回显 v2.7.0 (审查 P1-C3)
         check("页面加载不跑容器: 默认选中镜像回显为 未识别",
@@ -474,6 +459,26 @@ def run_browser(fx, url):
             got = set_custom_fallback("use_custom_sif", "custom_sif",
                                       fx["sif"], "sif_display")
             check("兜底: 手动 SIF 路径回显生效", got, elem_text("sif_display")[:160], failures)
+
+        # ---- 回到「提交分析」页: local 模式 UI 契约 ----
+        go_tab("analysis")
+        check("提交按钮文案为「提交本地任务」",
+              "本地" in drv.find_element(By.ID, "submit_job").text,
+              drv.find_element(By.ID, "submit_job").text, failures)
+        check("头部标注执行后端「本地单机」", "本地单机" in body_text(), "", failures)
+        check("local 模式无 sinfo 集群节点表",
+              len(drv.find_elements(By.ID, "sinfo_table")) == 0, "", failures)
+        check("提交页模式提示条为「当前执行后端：本地单机（无 Slurm）」",
+              "当前执行后端：本地单机（无 Slurm）" in elem_text("backend_banner"),
+              elem_text("backend_banner")[:160], failures)
+        go_tab("monitor")
+        check("监控页标题为「本地运行任务」", "本地运行任务" in body_text(), "", failures)
+        check("取消按钮文案为「取消该作业」", "取消该作业" in body_text(), "", failures)
+        check("日志盒标题为 local-<ID>.out 尾部",
+              "local-<ID>.out" in body_text(), "", failures)
+        check("local 模式监控页无 sinfo 盒", "集群节点资源 (sinfo)" not in body_text(), "", failures)
+        go_tab("analysis")
+
 
         # ---- 命令导入填充 RAW/库/输出目录 (shinyFiles 无法编程填充, 走导入覆盖层) ----
         drv.execute_script(

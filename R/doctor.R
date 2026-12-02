@@ -115,7 +115,7 @@ doctor <- function(apptainer_cands = NULL, partitions = NULL, slurm_cmds = NULL,
                           paste(sprintf("%s %s", ok$kind, ok$version), collapse = "; "))
         else tr_("识别到可执行文件但版本解析失败, 可在 GUI 手动验证"))
   } else {
-    add(groups[4], "apptainer", "warn", tr_("未自动识别到; 可在 GUI「1. apptainer 运行环境」手动指定路径"))
+    add(groups[4], "apptainer", "warn", tr_("未自动识别到; 可在 GUI「项目环境参数 → 1. apptainer 运行环境」手动指定路径"))
   }
   # 版本下限单独一行: 2.x 的 --version 正常、看起来"可用", 但读不了 SIF —— 最容易踩的坑
   sif_cands <- tryCatch(apptainer_cands_sif(apptainer_cands), error = function(e) NULL)

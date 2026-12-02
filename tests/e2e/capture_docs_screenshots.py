@@ -318,6 +318,8 @@ def capture(fx, url):
     try:
         drv.get(url)
         WebDriverWait(drv, 120).until(EC.presence_of_element_located((By.ID, "submit_job")))
+        # v1.17: apptainer/SIF 在「项目环境参数」页, 先切页再做识别
+        go_tab("env")
         wait_until(lambda: len(elem_text("apptainer_display")) > 3, 30)
         time.sleep(1)
 
@@ -331,6 +333,8 @@ def capture(fx, url):
         assert got, "识别版本未生效: %s | %s" % (elem_text("sif_version_info"),
                                                 elem_text("sif_display"))
         log("SIF 版本已识别 (v2.7.0, 任意文件名)")
+
+        go_tab("analysis")
 
         # ---- 填表 (命令导入覆盖层, 与 e2e 同法) ----
         drv.execute_script(

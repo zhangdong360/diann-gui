@@ -162,10 +162,13 @@ EOF
   echo "[e2e] 实例就绪"
 fi
 
-echo "[e2e] 1/4 命令导入回归"
+echo "[e2e] 1/5 首页与环境页回归"
+python3 tests/e2e/e2e_home_check.py --url "$URL" || RC=1
+
+echo "[e2e] 2/5 命令导入回归"
 python3 tests/e2e/e2e_import_check.py --url "$URL" --repo-root "$REPO" || RC=1
 
-echo "[e2e] 2/4 apptainer 运行环境回归"
+echo "[e2e] 3/5 apptainer 运行环境回归"
 if [ -n "$FAKE_APT" ]; then
   python3 tests/e2e/e2e_apptainer_check.py --url "$URL" --apptainer "$FAKE_APT" || RC=1
 else
@@ -174,7 +177,7 @@ fi
 
 # 第 3 组: 本地执行后端 (假 apptainer exec 走完整 提交→监控→日志→取消 链路)。
 # 主实例本身就是 local 后端时直接复用 (省一次应用启动); 否则自起一个 local 实例。
-echo "[e2e] 3/4 本地执行后端回归 (EXEC_BACKEND=local)"
+echo "[e2e] 4/5 本地执行后端回归 (EXEC_BACKEND=local)"
 if [ "$E2E_BACKEND" = "local" ] && [ -n "$CLEANUP_DIR" ]; then
   python3 tests/e2e/e2e_local_backend_check.py --repo-root "$REPO" \
     --url "$URL" --workdir "$CLEANUP_DIR" || RC=1
@@ -184,7 +187,7 @@ fi
 
 # 第 4 组: 结果分析页 (合成矩阵 → 读取 → QC 渲染 → 报告生成)。依赖分析层
 # Suggests 包 (ggplot2/limma/zip 等, CI 由 setup-r-dependencies 安装)。
-echo "[e2e] 4/4 结果分析页回归 (矩阵 → QC → 报告)"
+echo "[e2e] 5/5 结果分析页回归 (矩阵 → QC → 报告)"
 python3 tests/e2e/e2e_analysis_check.py --url "$URL" \
   --matrix "$CLEANUP_DIR/data/pg_matrix.tsv" || RC=1
 

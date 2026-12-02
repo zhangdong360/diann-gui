@@ -70,6 +70,7 @@ and ID sequence in `~/diann_gui_local_jobs.rds` and `~/diann_gui_local_seq`
 
 ## Features
 
+- **Landing page and environment page (v1.17)** — the app opens on a read-only Home page (project intro, four environment status cards, four-step workflow, help links) that only navigates; the apptainer runtime and DIA-NN image selection moved to a separate Project environment page (configure once, reuse for every submission), with a read-only summary strip and jump link kept on the submit page.
 - **No command line for end users** — lab members pick a DIA-NN container
   version, the apptainer runtime, RAW/FASTA/library files, output directory and
   80+ grouped DIA-NN parameters from a web form; the exact job script is
@@ -191,7 +192,7 @@ the local backend. `EXEC_BACKEND` can be overridden per launch with the
 
 ## apptainer runtime
 
-The first panel in the GUI («1. apptainer 运行环境») is filled at startup:
+The «1. apptainer 运行环境» panel on the Project environment page is filled at startup:
 
 - candidates are discovered from `PATH`, `APPTAINER_PATHS`, `/usr/bin`,
   `/usr/local/bin`, `/opt/apptainer/bin`, conda envs under `$HOME`, …;
@@ -337,7 +338,7 @@ changes:
 | Status / e-mail / monthly report | same four-layer status synthesis, notification watcher and `usage_report()` as Slurm mode |
 
 UI differences in local mode: the header shows `执行后端: 本地单机`; the resource
-box is titled `6. 运行资源 (本地)` and offers no partition; the submit button
+box is titled `4. 运行资源 (本地)` and offers no partition; the submit button
 reads `提交本地任务`; the monitor page hides the `sinfo` node box and titles its
 blocks `本地运行任务` / `近期历史 (本地作业)`; the log viewer targets
 `local-<ID>.out`. The Slurm-mode layout is unchanged from v1.11, so existing
@@ -465,7 +466,7 @@ In local mode jobs run on the GUI host, so the apptainer runtime must really
 work there — the pre-submit check is a real `--version`/SIF check and a failure
 blocks submission (unlike Slurm mode, where a compute-node-only path is accepted
 with a warning). Pick and verify a runnable apptainer/singularity in panel
-`1. apptainer 运行环境`, or submit to a Slurm cluster instead.
+`Project environment → 1. apptainer 运行环境`, or submit to a Slurm cluster instead.
 
 **Where is my local job log?**
 Local jobs write `<output dir>/local-<JobID>.out` and `.err` — not
@@ -510,7 +511,7 @@ python3 -m unittest discover -s tests/python
 
 GitHub Actions runs the testthat suite, Python unit tests, a synthetic-ID
 allowlist scan, an `R CMD check`, a package-level launch smoke, and the browser
-end-to-end regression (three real-paste fixtures + apptainer selection).
+end-to-end regression (landing page + environment page, three real-paste fixtures, apptainer selection, local backend, downstream analysis).
 
 Real-world regression fixtures (39- and 796-file search commands plus a
 Windows-GUI predicted-library command and a directory-mode command,

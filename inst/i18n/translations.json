@@ -1893,10 +1893,6 @@
       "en": "Executable found but version parsing failed; verify manually in the GUI"
     },
     {
-      "zh": "未自动识别到; 可在 GUI「1. apptainer 运行环境」手动指定路径",
-      "en": "Not auto-detected; set the path manually in the GUI \"1. apptainer runtime\""
-    },
-    {
       "zh": "SIF 运行时 (%s)",
       "en": "SIF runtime (%s)"
     },
@@ -2913,10 +2909,6 @@
       "en": "(custom"
     },
     {
-      "zh": "未自动识别到 apptainer/singularity: 请在「1. apptainer 运行环境」中手动指定路径",
-      "en": "No apptainer/singularity found automatically: please specify the path manually in \"1. apptainer runtime environment\""
-    },
-    {
       "zh": "正在扫描 apptainer…",
       "en": "Scanning apptainer…"
     },
@@ -3441,10 +3433,6 @@
       "en": "✗ Local mode runs on this machine, "
     },
     {
-      "zh": " — 请先在「1. apptainer 运行环境」识别并验证一个可用的运行时",
-      "en": " — please identify and verify a working runtime under '1. apptainer runtime environment' first"
-    },
-    {
       "zh": "提示:",
       "en": "Note:"
     },
@@ -3801,10 +3789,6 @@
       "en": "Cancel identification"
     },
     {
-      "zh": "3. 文件与数据库",
-      "en": "3. Files and databases"
-    },
-    {
       "zh": "RAW 输入方式:",
       "en": "RAW input mode:"
     },
@@ -3881,10 +3865,6 @@
       "en": "Optional: a small library used only for calibration"
     },
     {
-      "zh": "4. 输出设置",
-      "en": "4. Output settings"
-    },
-    {
       "zh": "选择输出目录",
       "en": "Select output directory"
     },
@@ -3911,10 +3891,6 @@
     {
       "zh": "勾选后忽略分析参数; 转换后的 .dia 文件保存在 RAW 文件所在目录",
       "en": "When checked, analysis parameters are ignored; the converted .dia files are saved in the RAW files' directory"
-    },
-    {
-      "zh": "5. 分析参数",
-      "en": "5. Analysis parameters"
     },
     {
       "zh": "预设: FASTA 生成预测库",
@@ -3969,14 +3945,6 @@
       "en": "Override temp directory (use imported paths)"
     },
     {
-      "zh": "6. 运行资源 (本地)",
-      "en": "6. Run resources (local)"
-    },
-    {
-      "zh": "6. Slurm 资源",
-      "en": "6. Slurm resources"
-    },
-    {
       "zh": "任务名称:",
       "en": "Job name:"
     },
@@ -3999,22 +3967,6 @@
     {
       "zh": "时限 (小时, 留空=不限):",
       "en": "Time limit (hours, empty = unlimited):"
-    },
-    {
-      "zh": "本地模式直接在 GUI 所在主机运行 (无排队/无 Slurm 记账); 线程数由「5. 分析参数 → 常规 → 线程数」决定, 时限到点由运行器 timeout 强制终止。",
-      "en": "Local mode runs directly on the host running this GUI (no queueing, no Slurm accounting); the thread count is set under \"5. Analysis parameters → General → Threads\", and the runner enforces the timeout when the limit is reached."
-    },
-    {
-      "zh": "CPU 核数不在此设置: Slurm 的 --cpus-per-task 与 DIA-NN 的 --threads 同源, 由「5. 分析参数 → 常规 → 线程数」决定。",
-      "en": "CPU cores are not set here: Slurm's --cpus-per-task and DIA-NN's --threads share the same source, set under \"5. Analysis parameters → General → Threads\"."
-    },
-    {
-      "zh": "7. 命令预览与提交 (本地执行)",
-      "en": "7. Command preview and submission (local execution)"
-    },
-    {
-      "zh": "7. 命令预览与提交 (Slurm 提交)",
-      "en": "7. Command preview and submission (Slurm submission)"
     },
     {
       "zh": "邮箱通知 (可选):",
@@ -4991,6 +4943,282 @@
     {
       "zh": "取消",
       "en": "Cancel"
+    },
+    {
+      "zh": "未自动识别到; 可在 GUI「项目环境参数 → 1. apptainer 运行环境」手动指定路径",
+      "en": "Not auto-detected; set the path manually in the GUI under 'Project environment → 1. apptainer runtime'"
+    },
+    {
+      "zh": "可用",
+      "en": "Ready"
+    },
+    {
+      "zh": "需处理",
+      "en": "Needs attention"
+    },
+    {
+      "zh": "未配置",
+      "en": "Not configured"
+    },
+    {
+      "zh": "去查看",
+      "en": "View"
+    },
+    {
+      "zh": "识别到 %d 个候选, 版本未确认",
+      "en": "%d candidate(s) found, version unconfirmed"
+    },
+    {
+      "zh": "未识别到 apptainer, 可在本页手动指定路径",
+      "en": "No apptainer detected; set the path manually on this page"
+    },
+    {
+      "zh": "apptainer 运行时",
+      "en": "apptainer runtime"
+    },
+    {
+      "zh": "去验证",
+      "en": "Verify"
+    },
+    {
+      "zh": "未扫描到 .sif 镜像, 请检查 config.R 的 SIF_DIRS",
+      "en": "No .sif image found; check SIF_DIRS in config.R"
+    },
+    {
+      "zh": "共 %d 个镜像, 版本未识别",
+      "en": "%d image(s), version not identified"
+    },
+    {
+      "zh": "共 %d 个镜像 · 已识别 %d 个 · 最高 v%s",
+      "en": "%d image(s) · %d identified · latest v%s"
+    },
+    {
+      "zh": "DIA-NN 镜像 (.sif)",
+      "en": "DIA-NN image (.sif)"
+    },
+    {
+      "zh": "去导入",
+      "en": "Import"
+    },
+    {
+      "zh": "模型 %s @ %s",
+      "en": "Model %s @ %s"
+    },
+    {
+      "zh": "未配置模型, 可在「AI 助手」页设置",
+      "en": "No model configured; set it up on the AI Assistant page"
+    },
+    {
+      "zh": "AI 模型",
+      "en": "AI model"
+    },
+    {
+      "zh": "去配置",
+      "en": "Configure"
+    },
+    {
+      "zh": "未自动识别到 apptainer/singularity: 请在「项目环境参数 → 1. apptainer 运行环境」中手动指定路径",
+      "en": "No apptainer/singularity found automatically: please set the path manually under 'Project environment → 1. apptainer runtime'"
+    },
+    {
+      "zh": " — 请先在「项目环境参数 → 1. apptainer 运行环境」识别并验证一个可用的运行时",
+      "en": " — please identify and verify a working runtime under 'Project environment → 1. apptainer runtime' first"
+    },
+    {
+      "zh": "数据根",
+      "en": "Data root"
+    },
+    {
+      "zh": "(未配置)",
+      "en": "(not configured)"
+    },
+    {
+      "zh": "邮件通知",
+      "en": "E-mail notification"
+    },
+    {
+      "zh": "已启用",
+      "en": "Enabled"
+    },
+    {
+      "zh": "运行环境",
+      "en": "Runtime"
+    },
+    {
+      "zh": "DIA-NN 镜像",
+      "en": "DIA-NN image"
+    },
+    {
+      "zh": "修改环境设置 →",
+      "en": "Edit environment settings →"
+    },
+    {
+      "zh": "项目仓库 (GitHub)",
+      "en": "Project repository (GitHub)"
+    },
+    {
+      "zh": "把 DIA-NN 命令行搬进浏览器的一站式工作台",
+      "en": "A browser workbench for the DIA-NN command line"
+    },
+    {
+      "zh": "选文件与参数 → 提交 Slurm 或本地作业 → 监控队列 → 下游分析。运行环境、镜像与 AI 模型各自独立配置, 一次设好、长期复用。",
+      "en": "Pick files and parameters → submit a Slurm or local job → monitor the queue → downstream analysis. Runtime, image and AI model are configured once and reused."
+    },
+    {
+      "zh": "执行后端：%s",
+      "en": "Execution backend: %s"
+    },
+    {
+      "zh": "开始提交分析",
+      "en": "Start a submission"
+    },
+    {
+      "zh": "进入结果分析",
+      "en": "Open downstream analysis"
+    },
+    {
+      "zh": "前往 %s",
+      "en": "Go to %s"
+    },
+    {
+      "zh": "环境就绪 %d/%d",
+      "en": "Environment ready %d/%d"
+    },
+    {
+      "zh": "准备环境",
+      "en": "Prepare environment"
+    },
+    {
+      "zh": "apptainer 与 DIA-NN 镜像",
+      "en": "apptainer and DIA-NN image"
+    },
+    {
+      "zh": "选文件与参数",
+      "en": "Pick files and parameters"
+    },
+    {
+      "zh": "RAW / 谱库 / 输出与参数",
+      "en": "RAW / library / output and parameters"
+    },
+    {
+      "zh": "提交并监控",
+      "en": "Submit and monitor"
+    },
+    {
+      "zh": "队列、日志与完成邮件",
+      "en": "Queue, logs and completion e-mail"
+    },
+    {
+      "zh": "下游分析",
+      "en": "Downstream analysis"
+    },
+    {
+      "zh": "QC、差异、富集与报告",
+      "en": "QC, DE, enrichment and report"
+    },
+    {
+      "zh": "新手指南",
+      "en": "Beginner's guide"
+    },
+    {
+      "zh": "技术手册",
+      "en": "Technical manual"
+    },
+    {
+      "zh": "项目仓库",
+      "en": "Project repository"
+    },
+    {
+      "zh": "配置文件：%s",
+      "en": "Configuration file: %s"
+    },
+    {
+      "zh": "运行身份：%s",
+      "en": "Run as: %s"
+    },
+    {
+      "zh": "当前版本：%s",
+      "en": "Version: %s"
+    },
+    {
+      "zh": "GitHub 仓库",
+      "en": "GitHub repository"
+    },
+    {
+      "zh": "环境与设置",
+      "en": "Environment and settings"
+    },
+    {
+      "zh": "只读摘要; 修改请到「项目环境参数」页",
+      "en": "Read-only summary; edit on the Project environment page"
+    },
+    {
+      "zh": "工作流程",
+      "en": "Workflow"
+    },
+    {
+      "zh": "四步完成一次分析",
+      "en": "Four steps from data to results"
+    },
+    {
+      "zh": "帮助与资源",
+      "en": "Help and resources"
+    },
+    {
+      "zh": "文档与仓库 (GitHub)",
+      "en": "Documentation and project repository (GitHub)"
+    },
+    {
+      "zh": "首页",
+      "en": "Home"
+    },
+    {
+      "zh": "项目环境参数",
+      "en": "Project environment"
+    },
+    {
+      "zh": "环境概览",
+      "en": "Environment overview"
+    },
+    {
+      "zh": "1. 文件与数据库",
+      "en": "1. Files and databases"
+    },
+    {
+      "zh": "2. 输出设置",
+      "en": "2. Output settings"
+    },
+    {
+      "zh": "3. 分析参数",
+      "en": "3. Analysis parameters"
+    },
+    {
+      "zh": "4. 运行资源 (本地)",
+      "en": "4. Run resources (local)"
+    },
+    {
+      "zh": "4. Slurm 资源",
+      "en": "4. Slurm resources"
+    },
+    {
+      "zh": "本地模式直接在 GUI 所在主机运行 (无排队/无 Slurm 记账); 线程数由「3. 分析参数 → 常规 → 线程数」决定, 时限到点由运行器 timeout 强制终止。",
+      "en": "Local mode runs on the GUI host (no queue, no Slurm accounting); threads come from '3. Analysis parameters → General → Threads', and the runner enforces the time limit with timeout."
+    },
+    {
+      "zh": "CPU 核数不在此设置: Slurm 的 --cpus-per-task 与 DIA-NN 的 --threads 同源, 由「3. 分析参数 → 常规 → 线程数」决定。",
+      "en": "CPU count is not set here: Slurm --cpus-per-task and DIA-NN --threads share the same value, taken from '3. Analysis parameters → General → Threads'."
+    },
+    {
+      "zh": "5. 命令预览与提交 (本地执行)",
+      "en": "5. Command preview and submit (local run)"
+    },
+    {
+      "zh": "5. 命令预览与提交 (Slurm 提交)",
+      "en": "5. Command preview and submit (Slurm)"
+    },
+    {
+      "zh": "这里是分析流程的第 ①② 步：选择 apptainer 运行时与 DIA-NN 镜像。两项配置按用户保存在本机（config.R 与 ~/.diann_gui 缓存），一次设好、每次提交复用；「提交分析」页从第 ③ 步开始。",
+      "en": "Steps ①② of the workflow: choose the apptainer runtime and DIA-NN image here. Both are stored per user on this machine (config.R and the ~/.diann_gui cache) and reused for every submission; the Submit page continues from step ③."
     }
   ]
 }

@@ -7,6 +7,15 @@
 
 # GUI 更新日志 (新的在前)
 CHANGELOG <- list(
+  list(ver = "v1.17.0", date = "2026-12-02", items = c(
+    "新增: 「首页」页签作为默认落地页——项目简介 + 环境摘要 (执行后端 / apptainer 运行时 / DIA-NN 镜像 / AI 模型 四张只读状态卡) + 四步工作流 + 帮助链接 (参数速查 / 更新说明 / 新手指南 / 技术手册 / 项目仓库); 首页只有只读文本与跳转, 不含任何输入控件 (tests/testthat/test-home.R 静态断言)",
+    "新增: 「项目环境参数」页——原提交页的「1. apptainer 运行环境」「2. DIA-NN 版本 (sif 镜像)」整体迁入 (所有 inputId 不变); 提交页保留只读环境摘要条与「修改环境设置 →」跳转, 盒编号改为 1-5, 便于按「环境一次配好、每次复用」的节奏使用",
+    "新增: 标题栏右上角 GitHub 图标 (内联 SVG, target=_blank + rel=noopener noreferrer), 指向 https://github.com/zhangdong360/diann-gui",
+    "新增: 页内导航机制——data-nav 事件委托 + 单个 input$nav_target, 服务端 updateTabItems 后用自定义消息平滑滚动到目标 box (偏移由 CSS scroll-margin-top 统一处理; 折叠盒只定位不自动展开)",
+    "变更: 45 处盒编号引用同步更新 (R/ 源码、README 中英、技术手册、新手指南、config.example.R); 新增「旧编号零残留」与「环境控件归属」两组契约测试, 以后改动会自动拦截遗漏",
+    "测试: test-home.R 11 组 (零输入控件 / 四卡状态四象限 / 导航目标表 / 文档链接编码 / analysis_only 不渲染首页 / 英文渲染); e2e 新增首页组 (run_e2e.sh 1/5), apptainer、命令导入、本地后端三组按新默认页与 env 页重排",
+    "文档: 技术手册 §3 改为八页结构并新增 3.0「首页」与「项目环境参数」页说明; 新手指南页面表 (四页 → 八页) 与面板编号更新; README 中英特性条目"
+  )),
   list(ver = "v1.16.0", date = "2026-12-02", items = c(
     "新增: 「AI 助手」页签与提交页「AI 检查当前参数」入口——把当前参数表单或历史作业快照交给 OpenAI 兼容模型做一次只读审阅, 输出 summary + 分级 findings (blocker/warning/info); 审阅只产文本, 不写回任何参数",
     "新增: 模型设置弹窗 (base_url / model / API Key / 超时 / 回复语言 / 关闭思考模式) 与「测试连接」——先列 /models 再发一次极短 chat, 模型名不在列表只警告不阻断; 配置存 ~/.diann_gui/ai_config.json (0600, 原子写), 支持 DIANN_GUI_AI_KEY / DIANN_GUI_AI_BASE_URL / DIANN_GUI_AI_MODEL 环境变量覆盖",

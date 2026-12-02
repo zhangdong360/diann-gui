@@ -39,7 +39,7 @@ sif_req_chain <- HTML(sprintf(tr_(paste0(
   "验证链: 文件存在/可读 → SIF 魔数 → 运行时版本 (<b>%s</b>) ",
   "→ apptainer inspect → 容器内启动 diann-linux。")), htmltools::htmlEscape(sif_min_txt)))
 ui <- dashboardPage(
-  dashboardHeader(lang_menu_item, title = span(
+  dashboardHeader(home_github_item(), lang_menu_item, title = span(
     tr_("DIA-NN 控制台"), tags$small(GUI_VERSION),
     if (analysis_only) tags$span(class = "label label-success", tr_("结果分析"))
     else if (is_local) tags$span(class = "label label-success", tr_("本地单机"))
@@ -48,6 +48,8 @@ ui <- dashboardPage(
     # shinydashboard 的 sidebarMenu/tabItems 不接受 NULL 元素: 先收集再过滤
     # (analysis_only 模式下隐藏运行管理相关页签)
     an_menu_items <- list(
+      if (!analysis_only) menuItem(tr_("首页"), tabName = "home", icon = icon("house")),
+      if (!analysis_only) menuItem(tr_("项目环境参数"), tabName = "env", icon = icon("sliders")),
       if (!analysis_only) menuItem(tr_("提交分析"), tabName = "analysis", icon = icon("play-circle")),
       if (!analysis_only) menuItem(tr_("任务队列"), tabName = "monitor", icon = icon("list-ul")),
       menuItem(tr_("结果分析"), tabName = "downstream", icon = icon("chart-column")),
@@ -60,18 +62,18 @@ ui <- dashboardPage(
   }),
   dashboardBody({
     an_tab_items <- list(
-      # ==================== 提交分析 ====================
-      if (!analysis_only) tabItem(tabName = "analysis",
+      # ==================== 首页 ====================
+      if (!analysis_only) tabItem(tabName = "home", home_ui()),
+
+      # ==================== 项目环境参数 (v1.17: 从提交页抽出 1/2 两盒) ====================
+      if (!analysis_only) tabItem(tabName = "env",
+        env_intro_ui(),
         fluidRow(
-          column(12, div(id = "backend_banner", class = if (is_local) "alert alert-success" else "alert alert-info",
-            style = "margin: 0 0 10px 0; padding: 8px 12px;",
-            HTML(if (is_local) tr_(
-              "<b>当前执行后端：本地单机（无 Slurm）</b> — 作业在本 GUI 所在主机直接运行；关闭浏览器不影响作业；日志为 <code>local-&lt;作业ID&gt;.out/.err</code>；并发上限见 LOCAL_MAX_JOBS。")
-            else tr_(
-              "<b>当前执行后端：Slurm 集群</b> — 作业提交到队列，需排队；日志为 <code>slurm-&lt;作业ID&gt;.out/.err</code>；进度在「任务队列」页查看。"))))
+          box(id = "box-env-overview", title = tr_("环境概览"), status = "info", solidHeader = TRUE, width = 12, collapsible = TRUE,
+              env_overview_ui())
         ),
         fluidRow(
-          box(title = tr_("1. apptainer 运行环境"), status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
+          box(id = "box-apptainer", title = tr_("1. apptainer 运行环境"), status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
               column(4,
                 selectInput("apptainer_version",
                             tr_("apptainer (自动识别, 共 %d 个):", length(cfg_get("APPTAINER_CHOICES"))),
@@ -100,7 +102,7 @@ ui <- dashboardPage(
           )
         ),
         fluidRow(
-          box(title = tr_("2. DIA-NN 版本 (sif 镜像)"), status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
+          box(id = "box-sif", title = tr_("2. DIA-NN 版本 (sif 镜像)"), status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
               column(6,
                 selectInput("sif_version",
                             tr_("镜像 (扫描 SIF_DIRS 下所有 *.sif, 文件名无关):"),
@@ -121,7 +123,7 @@ ui <- dashboardPage(
                              style = "color:#fff; background-color:#00a65a; border-color:#008d4d"),
                 actionButton("verify_sif_deep", tr_("识别版本并深度验证 (容器内启动, 较慢)"), icon = icon("microscope"), width = "100%"),
                 actionButton("sif_identify_all", tr_("识别所有未识别镜像"), icon = icon("tasks"), width = "100%"),
-                conditionalPanel("output.sif_identify_progress.length > 0 && output.sif_identify_progress != ''",
+                conditionalPanel("output.sif_identify_progress && output.sif_identify_progress.length > 0 && output.sif_identify_progress != ''",
                   actionButton("sif_identify_cancel", tr_("取消识别"), icon = icon("stop"), width = "100%",
                                style = "color:#fff; background-color:#dd4b39; border-color:#d73925"),
                   verbatimTextOutput("sif_identify_progress")
@@ -131,8 +133,24 @@ ui <- dashboardPage(
               )
           )
         ),
+      ),
+
+      # ==================== 提交分析 ====================
+      if (!analysis_only) tabItem(tabName = "analysis",
         fluidRow(
-          box(title = tr_("3. 文件与数据库"), status = "primary", solidHeader = TRUE, width = 12,
+          column(12, div(id = "backend_banner", class = if (is_local) "alert alert-success" else "alert alert-info",
+            style = "margin: 0 0 10px 0; padding: 8px 12px;",
+            HTML(if (is_local) tr_(
+              "<b>当前执行后端：本地单机（无 Slurm）</b> — 作业在本 GUI 所在主机直接运行；关闭浏览器不影响作业；日志为 <code>local-&lt;作业ID&gt;.out/.err</code>；并发上限见 LOCAL_MAX_JOBS。")
+            else tr_(
+              "<b>当前执行后端：Slurm 集群</b> — 作业提交到队列，需排队；日志为 <code>slurm-&lt;作业ID&gt;.out/.err</code>；进度在「任务队列」页查看。"))))
+        ),
+        fluidRow(
+          column(12, uiOutput("env_chip_analysis"))
+        ),
+
+        fluidRow(
+          box(id = "box-files", title = tr_("1. 文件与数据库"), status = "primary", solidHeader = TRUE, width = 12,
               column(3,
                 radioButtons("raw_mode", tr_("RAW 输入方式:"), inline = TRUE,
                              choices = setNames(c("files", "dir"), c(tr_("选择文件"), tr_("扫描目录")))),
@@ -168,7 +186,7 @@ ui <- dashboardPage(
           )
         ),
         fluidRow(
-          box(title = tr_("4. 输出设置"), status = "success", solidHeader = TRUE, width = 4,
+          box(id = "box-output", title = tr_("2. 输出设置"), status = "success", solidHeader = TRUE, width = 4,
               shinyDirButton("out_dir", tr_("选择输出目录"), tr_("选择结果存放目录")),
               verbatimTextOutput("out_path_display"),
               textInput("report_name", tr_("主报告文件名 (自动加 .tsv):"), "report"),
@@ -177,7 +195,7 @@ ui <- dashboardPage(
               checkboxInput("convert_only", tr_("仅执行 RAW→DIA 转换 (--convert)"), FALSE),
               helpText(tr_("勾选后忽略分析参数; 转换后的 .dia 文件保存在 RAW 文件所在目录"))
           ),
-          box(title = tr_("5. 分析参数"), status = "warning", solidHeader = TRUE, width = 8,
+          box(id = "box-params", title = tr_("3. 分析参数"), status = "warning", solidHeader = TRUE, width = 8,
               fluidRow(
                 column(4, actionButton("preset_lib", tr_("预设: FASTA 生成预测库"), icon = icon("magic"), width = "100%")),
                 column(4, actionButton("preset_convert", tr_("预设: RAW 转 DIA (仅转换)"), icon = icon("file-export"), width = "100%")),
@@ -188,7 +206,7 @@ ui <- dashboardPage(
           )
         ),
         fluidRow(
-          box(title = tr_("命令导入 (自动识别并填充参数)"), status = "info", solidHeader = TRUE, width = 12,
+          box(id = "box-import", title = tr_("命令导入 (自动识别并填充参数)"), status = "info", solidHeader = TRUE, width = 12,
               collapsible = TRUE, collapsed = TRUE,
               column(8,
                 textAreaInput("import_cmd",
@@ -211,7 +229,7 @@ ui <- dashboardPage(
           )
         ),
         fluidRow(
-          box(title = if (is_local) tr_("6. 运行资源 (本地)") else tr_("6. Slurm 资源"), status = "info", solidHeader = TRUE, width = 12,
+          box(id = "box-resources", title = if (is_local) tr_("4. 运行资源 (本地)") else tr_("4. Slurm 资源"), status = "info", solidHeader = TRUE, width = 12,
               column(3, textInput("job_name", tr_("任务名称:"), "DIANN_Task")),
               if (!is_local) {
                 column(3, selectInput("partition", tr_("计算分区:"),
@@ -225,14 +243,14 @@ ui <- dashboardPage(
               }),
               column(3, numericInput("time_h", if (is_local) tr_("超时时限 (小时, 留空=不限):") else tr_("时限 (小时, 留空=不限):"), NA, min = 1)),
               helpText(if (is_local) {
-                tr_("本地模式直接在 GUI 所在主机运行 (无排队/无 Slurm 记账); 线程数由「5. 分析参数 → 常规 → 线程数」决定, 时限到点由运行器 timeout 强制终止。")
+                tr_("本地模式直接在 GUI 所在主机运行 (无排队/无 Slurm 记账); 线程数由「3. 分析参数 → 常规 → 线程数」决定, 时限到点由运行器 timeout 强制终止。")
               } else {
-                tr_("CPU 核数不在此设置: Slurm 的 --cpus-per-task 与 DIA-NN 的 --threads 同源, 由「5. 分析参数 → 常规 → 线程数」决定。")
+                tr_("CPU 核数不在此设置: Slurm 的 --cpus-per-task 与 DIA-NN 的 --threads 同源, 由「3. 分析参数 → 常规 → 线程数」决定。")
               })
           )
         ),
         fluidRow(
-          box(title = if (is_local) tr_("7. 命令预览与提交 (本地执行)") else tr_("7. 命令预览与提交 (Slurm 提交)"),
+          box(id = "box-submit", title = if (is_local) tr_("5. 命令预览与提交 (本地执行)") else tr_("5. 命令预览与提交 (Slurm 提交)"),
               status = "danger", solidHeader = TRUE, width = 12,
               fluidRow(
                 column(4,
@@ -293,7 +311,7 @@ ui <- dashboardPage(
           )
         },
         fluidRow(
-          box(title = if (is_local) tr_("本地运行任务") else tr_("运行队列 (squeue)"),
+          box(id = "box-queue", title = if (is_local) tr_("本地运行任务") else tr_("运行队列 (squeue)"),
               status = "primary", solidHeader = TRUE, width = 12,
               checkboxInput("auto_refresh", tr_("自动刷新 (10 秒)"), TRUE),
               actionButton("refresh_q", tr_("立即刷新"), icon = icon("sync")),
@@ -338,7 +356,7 @@ ui <- dashboardPage(
           )
         ),
         fluidRow(
-          box(title = tr_("结果分析入口 (已完成作业的蛋白矩阵)"), status = "success",
+          box(id = "box-analysis-entry", title = tr_("结果分析入口 (已完成作业的蛋白矩阵)"), status = "success",
               solidHeader = TRUE, width = 12,
               fluidRow(
                 column(4, selectInput("analysis_job", tr_("已完成作业 (提交记录):"),
@@ -394,7 +412,7 @@ ui <- dashboardPage(
         )
       )
     )
-    tagList(tags$head(PARAM_CSS_TAG),
+    tagList(tags$head(PARAM_CSS_TAG), HOME_CSS_TAG, HOME_JS_TAG,
             do.call(tabItems, an_tab_items[!vapply(an_tab_items, is.null, logical(1))]),
             # v1.15 语言切换: server 写完配置后发此消息, 浏览器整页重载,
             # 新会话的 app_ui 按新 LANG 重建 (语言在会话期间不热切换)。

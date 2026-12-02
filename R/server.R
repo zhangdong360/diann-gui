@@ -369,7 +369,7 @@ server <- function(input, output, session) {
   session$onFlushed(function() {
     if (!length(cfg_get("APPTAINER_CHOICES"))) {
       updateCheckboxInput(session, "use_custom_apptainer", value = TRUE)
-      showNotification(tr_("未自动识别到 apptainer/singularity: 请在「1. apptainer 运行环境」中手动指定路径"),
+      showNotification(tr_("未自动识别到 apptainer/singularity: 请在「项目环境参数 → 1. apptainer 运行环境」中手动指定路径"),
                        type = "warning", duration = 12)
     }
   }, once = TRUE)
@@ -1164,7 +1164,7 @@ server <- function(input, output, session) {
           msg <- tr_("apptainer 未能验证: %s", info$message)
           if (is_local || isTRUE(cfg_get("APPTAINER_STRICT_CHECK"))) {
             showNotification(HTML(paste0(tr_("✗ 本地模式在本机执行, "), htmltools::htmlEscape(msg),
-                                         tr_(" — 请先在「1. apptainer 运行环境」识别并验证一个可用的运行时"))),
+                                         tr_(" — 请先在「项目环境参数 → 1. apptainer 运行环境」识别并验证一个可用的运行时"))),
                              type = "error", duration = NULL)
             return()
           }
@@ -1554,6 +1554,38 @@ server <- function(input, output, session) {
   observeEvent(input$ai_check_params, {
     updateTabItems(session, "tabs", selected = "assistant")
   })
+
+  # ---- v1.17 首页 /「项目环境参数」页 ----
+  # 首页是只读导航页: 这里只提供状态文本与跳转, 不注册任何输入控件。
+  # AI 配置在独立文件 (~/.diann_gui/ai_config.json), 用 reactivePoll 感知外部修改。
+  home_agent_cfg <- reactivePoll(5000, session,
+    checkFunc = function() {
+      p <- agent_config_path()
+      if (file.exists(p)) as.numeric(file.mtime(p)) else 0
+    },
+    valueFunc = function() agent_config_read())
+  home_state <- reactive({
+    home_env_state(
+      backend = backend,
+      backend_auto = isTRUE(binfo$auto),
+      apptainer_df = apt_cands(),
+      apptainer_sel = effective_apptainer(),
+      sif_df = sif_rows(),
+      agent_cfg = home_agent_cfg())
+  })
+  output$home_env_cards <- renderUI(home_env_cards_ui(home_state()))
+  output$home_ready_chip <- renderUI(home_ready_chip_ui(home_state()))
+  output$env_chip_analysis <- renderUI(env_chip_ui(home_state()))
+  outputOptions(output, "home_env_cards", suspendWhenHidden = TRUE)
+  outputOptions(output, "home_ready_chip", suspendWhenHidden = TRUE)
+  # 首页卡片 / 流程卡 / 提交页环境芯片的跳转: 单个 input, 查表切页 + 页内滚动
+  observeEvent(input$nav_target, {
+    spec <- NAV_TARGETS[[as.character(input$nav_target)[1]]]
+    if (is.null(spec)) return(invisible(NULL))
+    updateTabItems(session, "tabs", selected = spec$tab)
+    if (!is.null(spec$anchor)) session$sendCustomMessage("diann_goto", list(anchor = spec$anchor))
+    invisible(NULL)
+  }, ignoreInit = TRUE)
 
   # 已完成作业清单: 来自提交记录 (done / 状态成功) 且输出目录仍存在
   analysis_jobs <- reactive({

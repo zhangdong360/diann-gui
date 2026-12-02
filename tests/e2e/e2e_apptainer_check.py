@@ -45,6 +45,9 @@ def main():
     try:
         drv.get(args.url)
         WebDriverWait(drv, 60).until(EC.presence_of_element_located((By.ID, "apptainer_version")))
+        # v1.17: apptainer/SIF 控件已移到「项目环境参数」页 (默认落地页为首页)
+        drv.execute_script("arguments[0].click();",
+                           drv.find_element(By.CSS_SELECTOR, 'a[data-value="env"]'))
         time.sleep(2)
 
         # (1) 顺序: apptainer box 在 DIA-NN 版本 box 之前
@@ -96,6 +99,11 @@ def main():
             inp.send_keys(args.apptainer)
             drv.find_element(By.ID, "verify_apptainer").click()
             time.sleep(1)
+            # v1.17: 预览框在「提交分析」页; 隐藏页的输出会被 Shiny 挂起, 必须先切页再读
+            drv.execute_script("arguments[0].click();",
+                               drv.find_element(By.CSS_SELECTOR, 'a[data-value="analysis"]'))
+            WebDriverWait(drv, 30).until(
+                lambda d: len((d.find_element(By.ID, "preview").get_attribute("textContent") or "")) > 0)
             prev = drv.find_element(By.ID, "preview").get_attribute("textContent")
             check("预览脚本含所选 apptainer", args.apptainer in prev)
 

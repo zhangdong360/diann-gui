@@ -34,6 +34,9 @@ FIXTURES = [
 def run_case(drv, base_url, fixture_path, expected_raws, expected_var_mods=None):
     drv.get(base_url)
     WebDriverWait(drv, 60).until(EC.presence_of_element_located((By.ID, "import_cmd")))
+    # v1.17: 默认落地页是「首页」, 先切到「提交分析」再操作提交页控件
+    drv.execute_script("arguments[0].click();",
+                       drv.find_element(By.CSS_SELECTOR, 'a[data-value="analysis"]'))
     time.sleep(3)
     # 展开折叠的导入框
     drv.execute_script("""

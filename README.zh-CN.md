@@ -59,6 +59,7 @@ watcher 的 pid/日志，以及 `~/.diann_gui/` 下的 apptainer 探测缓存。
 
 ## 功能特性
 
+- **首页与环境页（v1.17）** —— 打开即见「首页」：项目简介、环境摘要（执行后端 / apptainer / 镜像 / AI 模型 四张只读状态卡）、四步工作流与帮助链接，全部只做跳转，不放任何输入控件；apptainer 运行环境与 DIA-NN 版本移到独立的「项目环境参数」页，一次配置、每次提交复用，提交页顶部保留只读环境摘要与跳转。
 - **终端用户零命令行** —— 在网页表单里选择 DIA-NN 容器版本、apptainer 运行环境、
   RAW/FASTA/谱库文件、输出目录和 80+ 个分组的 DIA-NN 参数，作业脚本由应用自动
   生成并提交（Slurm 批处理作业或本地进程）。
@@ -159,7 +160,7 @@ flowchart LR
 
 ## apptainer 运行环境
 
-GUI 第一个面板「1. apptainer 运行环境」启动时自动填充：
+GUI「项目环境参数」页的「1. apptainer 运行环境」启动时自动填充：
 
 - 从 `PATH`、`APPTAINER_PATHS`、`/usr/bin`、`/usr/local/bin`、`/opt/apptainer/bin`、
   `$HOME` 下的 conda 环境等位置发现候选；
@@ -286,7 +287,7 @@ v1.12 起应用不再依赖 Slurm。默认 `EXEC_BACKEND = "auto"`：
 | 取消 | 终止本地进程组（有同 UID 校验）；状态变「已取消」 |
 | 状态 / 邮件 / 月报 | 与 Slurm 模式共用同一套四层状态合成、通知 watcher 与 `usage_report()` |
 
-本地模式界面差异：标题栏「执行后端: 本地单机」；资源盒改名「6. 运行资源 (本地)」
+本地模式界面差异：标题栏「执行后端: 本地单机」；资源盒改名「4. 运行资源 (本地)」
 且没有分区；提交按钮为「提交本地任务」；监控页隐藏 `sinfo` 节点资源盒，标题为
 「本地运行任务」/「近期历史 (本地作业)」；日志查看器定位 `local-<ID>.out`。
 Slurm 模式布局与 v1.11 基本一致，现有截图仍然有效（注意：v1.15 起界面文案
@@ -394,7 +395,7 @@ chmod 600 ~/.diann_gui/mail_config.txt
 **本地模式提交被拦：apptainer 校验失败。**
 本地模式作业在 GUI 主机上运行，所选 apptainer 运行时必须真的可用——提交前会做
 真实的 `--version`/SIF 校验，失败直接阻断（Slurm 模式允许「计算节点专用路径」，
-只警告）。请在「1. apptainer 运行环境」中选择并验证一个可用的
+只警告）。请在「项目环境参数 → 1. apptainer 运行环境」中选择并验证一个可用的
 apptainer/singularity，或改用 Slurm 集群提交。
 
 **本地作业的日志在哪？**
@@ -446,7 +447,7 @@ Slurm/容器/RAW 数据）：后端解析与 auto 检测、日志命名契约、
 **脱敏约定**：夹具与文档只允许合成标识（`/share/home/demo`、`demo_sample_NNN.raw`、
 `human_proteome*.fasta` 等）；`tests/check_synthetic_ids.py` 在 CI 强制执行。
 
-浏览器端到端验证（自动起本地实例，覆盖 4 组：命令导入 / apptainer 运行环境 / 本地执行后端 / 结果分析页（合成矩阵 → QC → 报告））：
+浏览器端到端验证（自动起本地实例，覆盖 5 组：首页与环境页 / 命令导入 / apptainer 运行环境 / 本地执行后端 / 结果分析页（合成矩阵 → QC → 报告））：
 
 ```bash
 tests/e2e/run_e2e.sh
