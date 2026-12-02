@@ -59,8 +59,10 @@ run_app <- function(port = NULL, host = "127.0.0.1",
     try(ensure_diann_watcher(), silent = TRUE)
   }
 
-  app <- shinyApp(app_ui(analysis_only = isTRUE(analysis_only)),
-                  app_server(analysis_only = isTRUE(analysis_only)))
+  # v1.16: UI 以函数形式交给 shiny, 每个请求按当前 LANG 重建 ——
+  # 语言切换写配置 + reload 后新会话才能渲染成新语言 (此前 UI 在启动时定死)。
+  app <- shinyApp(ui = function(request) app_ui(analysis_only = isTRUE(analysis_only)),
+                  server = app_server(analysis_only = isTRUE(analysis_only)))
   if (isTRUE(app_only)) return(app)
 
   if (is.null(port)) {

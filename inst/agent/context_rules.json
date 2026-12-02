@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "always": [],
+  "scenarios": {
+    "param_review": ["diann_core", "fdr", "input", "mods", "enzyme", "peptide", "mass", "output", "convert"],
+    "qc_review": ["qc_overview", "downstream_preprocess", "downstream_qc"],
+    "de_review": ["downstream_de", "downstream_enrich"],
+    "interpret": ["diann_core", "qc_overview", "downstream_qc"],
+    "free_chat": ["diann_core", "qc_overview", "downstream_preprocess", "downstream_de"]
+  }
+}

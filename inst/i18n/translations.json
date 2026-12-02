@@ -1,5 +1,8 @@
 {
-  "languages": ["zh", "en"],
+  "languages": [
+    "zh",
+    "en"
+  ],
   "translation": [
     {
       "zh": "中文",
@@ -4820,6 +4823,174 @@
     {
       "zh": "STARTTLS 不可用, 拒绝以明文发送凭据: %s",
       "en": "STARTTLS unavailable, refusing to send credentials in plaintext: %s"
+    },
+    {
+      "zh": "AI 助手",
+      "en": "AI Assistant"
+    },
+    {
+      "zh": "AI 检查当前参数",
+      "en": "AI check current parameters"
+    },
+    {
+      "zh": "AI 辅助审阅",
+      "en": "AI-assisted review"
+    },
+    {
+      "zh": "审阅对象",
+      "en": "Review target"
+    },
+    {
+      "zh": "当前参数表单",
+      "en": "Current parameter form"
+    },
+    {
+      "zh": "历史作业",
+      "en": "Past job"
+    },
+    {
+      "zh": "补充问题 (可选)",
+      "en": "Additional question (optional)"
+    },
+    {
+      "zh": "例如: 这组参数适合 Astral 数据吗? 蛋白组数偏低可能是什么原因?",
+      "en": "e.g. Are these settings suitable for Astral data? Why is the protein-group count low?"
+    },
+    {
+      "zh": "开始审阅",
+      "en": "Start review"
+    },
+    {
+      "zh": "模型设置",
+      "en": "Model settings"
+    },
+    {
+      "zh": "尚无审阅结果。",
+      "en": "No review yet."
+    },
+    {
+      "zh": "问题: ",
+      "en": "Question: "
+    },
+    {
+      "zh": "注册表中没有作业记录。",
+      "en": "No jobs in the registry."
+    },
+    {
+      "zh": "选择作业",
+      "en": "Select job"
+    },
+    {
+      "zh": "审阅中… 可点「取消」终止。",
+      "en": "Reviewing... click Cancel to stop."
+    },
+    {
+      "zh": "尚未配置模型: 点「模型设置」填写 base_url / model / key。",
+      "en": "No model configured: open Model settings and fill base_url / model / key."
+    },
+    {
+      "zh": "模型: %s @ %s | 超时 %ss",
+      "en": "Model: %s @ %s | timeout %ss"
+    },
+    {
+      "zh": "模型: %s | 用时: %.1fs | 规则版本: %s | confidence: %s",
+      "en": "Model: %s | Time: %.1fs | Rules: %s | confidence: %s"
+    },
+    {
+      "zh": "已存档: %s",
+      "en": "Saved: %s"
+    },
+    {
+      "zh": "模型设置 (OpenAI 兼容客户端)",
+      "en": "Model settings (OpenAI-compatible client)"
+    },
+    {
+      "zh": "Base URL",
+      "en": "Base URL"
+    },
+    {
+      "zh": "Model",
+      "en": "Model"
+    },
+    {
+      "zh": "服务端要求的完整 model id",
+      "en": "Full model id required by the server"
+    },
+    {
+      "zh": "API Key (留空保持不变)",
+      "en": "API Key (leave blank to keep)"
+    },
+    {
+      "zh": "超时 (秒)",
+      "en": "Timeout (seconds)"
+    },
+    {
+      "zh": "回复语言",
+      "en": "Response language"
+    },
+    {
+      "zh": "关闭思考模式 (Qwen/llama.cpp)",
+      "en": "Disable thinking (Qwen/llama.cpp)"
+    },
+    {
+      "zh": "测试连接",
+      "en": "Test connection"
+    },
+    {
+      "zh": "保存",
+      "en": "Save"
+    },
+    {
+      "zh": "模型设置已保存",
+      "en": "Model settings saved"
+    },
+    {
+      "zh": "保存失败: %s",
+      "en": "Save failed: %s"
+    },
+    {
+      "zh": "连接成功 (%.0f ms)%s",
+      "en": "Connected (%.0f ms)%s"
+    },
+    {
+      "zh": "; 注意: 模型名不在 /models 列表",
+      "en": "; note: model not listed by /models"
+    },
+    {
+      "zh": "连接失败: %s",
+      "en": "Connection failed: %s"
+    },
+    {
+      "zh": "已有审阅在进行",
+      "en": "A review is already running"
+    },
+    {
+      "zh": "无法读取该作业 (可能已被清理)",
+      "en": "Cannot read this job (it may have been cleaned up)"
+    },
+    {
+      "zh": "启动失败: %s",
+      "en": "Failed to start: %s"
+    },
+    {
+      "zh": "审阅当前参数/作业",
+      "en": "Review current parameters/job"
+    },
+    {
+      "zh": "审阅超时, 已取消",
+      "en": "Review timed out and was cancelled"
+    },
+    {
+      "zh": "已取消",
+      "en": "Cancelled"
+    },
+    {
+      "zh": "测试连接…",
+      "en": "Testing connection..."
+    },
+    {
+      "zh": "取消",
+      "en": "Cancel"
     }
   ]
 }

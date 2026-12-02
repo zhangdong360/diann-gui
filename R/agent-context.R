@@ -1,0 +1,60 @@
+# ============================================================
+# agent-context.R — 会话上下文组装 (按场景注入文档 + 快照 + 规则)
+# ============================================================
+
+agent_prompt_version <- function() "2026-12-01.2"
+agent_rules_version <- function() "R01-R10/1"
+
+# 判断提问语言: 有 CJK/非 ASCII 字符按中文, 纯 ASCII 按英文; 无问题时跟随界面语言
+agent_question_lang <- function(question) {
+  if (is.null(question) || !nzchar(trimws(question))) return(i18n_lang())
+  if (grepl("[^ -~]", question)) "zh" else "en"
+}
+
+agent_language_note <- function(lang = "zh") {
+  if (identical(lang, "en")) {
+    "Respond in English only: summary and every message must be written in English."
+  } else {
+    "请用中文输出 summary 与每条 message。"
+  }
+}
+
+agent_checks_text <- function(checks) {
+  if (is.null(checks) || !is.data.frame(checks) || !nrow(checks)) {
+    return("确定性规则结果：无命中。")
+  }
+  lines <- sprintf("[%s] %s %s | %s | %s",
+                   checks$rule_id, checks$severity, checks$field,
+                   checks$evidence, checks$message)
+  paste(c("确定性规则结果（severity 以此为准，不得改写）：", lines), collapse = intToUtf8(10))
+}
+
+# 返回 OpenAI 兼容 messages: system(提示+文档) + history + user(快照+规则+问题)
+agent_context_messages <- function(scenario = "param_review", snapshot, checks = NULL,
+                                   history = list(), question = NULL, lang = NULL) {
+  if (is.null(lang) || !lang %in% c("zh", "en")) lang <- agent_question_lang(question)
+  rules <- agent_context_rules()
+  ids <- unique(c(rules$always %||% character(0),
+                  rules$scenarios[[scenario]] %||% character(0)))
+  sel <- agent_docs_select(ids)
+  sys <- agent_system_prompt()
+  if (nzchar(sel$text)) {
+    sys <- paste0(sys, intToUtf8(10), intToUtf8(10), "【参数与方法指南】", intToUtf8(10), sel$text)
+  }
+  sys <- substr(sys, 1L, 18000L)
+
+  snap <- substr(as.character(agent_snapshot_json(snapshot)), 1L, 4000L)
+  user <- paste0("【参数/作业快照】", intToUtf8(10), snap)
+  if (!is.null(checks)) {
+    user <- paste0(user, intToUtf8(10), intToUtf8(10), agent_checks_text(checks))
+  }
+  if (!is.null(question) && nzchar(trimws(question))) {
+    user <- paste0(user, intToUtf8(10), intToUtf8(10), "【用户问题】", intToUtf8(10), trimws(question))
+  }
+  user <- paste0(user, intToUtf8(10), intToUtf8(10),
+                 "【输出语言 / Output language】", agent_language_note(lang))
+  msgs <- list(list(role = "system", content = sys))
+  if (length(history)) msgs <- c(msgs, history)
+  msgs <- c(msgs, list(list(role = "user", content = substr(user, 1L, 16000L))))
+  msgs
+}

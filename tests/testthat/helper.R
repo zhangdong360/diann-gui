@@ -196,7 +196,7 @@ base_params <- function(overrides = list()) {
     cont_tag = "cRAP-", var_mods_max = 1,
     var_mod_rows = list(c("UniMod:35", "15.994915", "M")), fixed_mod_rows = list(),
     extra = "", use_cut = FALSE, cut = "", gen_spec_lib = FALSE, out_lib = "",
-    fasta_search = FALSE, mbr = TRUE, rt_prof = TRUE, peptidoforms = TRUE,
+    fasta_search = FALSE, reanalyse = TRUE, rt_prof = TRUE, peptidoforms = TRUE,
     proteoforms = FALSE, matrices = TRUE, indiv_reports = FALSE, unimod4 = TRUE,
     met_excision = FALSE, reannotate = FALSE,
     mass_acc = NA, mass_acc_ms1 = NA, window = NA, min_peak = NA, rt_window = NA,

@@ -16,6 +16,7 @@ lang_menu_item <- tags$li(class = "dropdown",
   tags$a(href = "#", class = "dropdown-toggle", `data-toggle` = "dropdown",
          title = tr_("界面语言"), icon("language"), style = "padding: 13px 14px;"),
   tags$ul(class = "dropdown-menu", style = "padding: 12px 15px; min-width: 175px;",
+          onclick = "event.stopPropagation();",
     tags$li(tags$label(tr_("界面语言"), style = "font-weight: 600; color: #444;")),
     tags$li(selectInput("lang_switch", NULL,
                         choices = c("English" = "en", "中文" = "zh"),
@@ -50,6 +51,7 @@ ui <- dashboardPage(
       if (!analysis_only) menuItem(tr_("提交分析"), tabName = "analysis", icon = icon("play-circle")),
       if (!analysis_only) menuItem(tr_("任务队列"), tabName = "monitor", icon = icon("list-ul")),
       menuItem(tr_("结果分析"), tabName = "downstream", icon = icon("chart-column")),
+      if (!analysis_only) menuItem(tr_("AI 助手"), tabName = "assistant", icon = icon("robot")),
       if (!analysis_only) menuItem(tr_("参数速查"), tabName = "help", icon = icon("book")),
       if (!analysis_only) menuItem(tr_("更新说明"), tabName = "changelog", icon = icon("history")))
     # id 供 updateTabItems 服务端切页 (结果分析入口联动)
@@ -254,6 +256,9 @@ ui <- dashboardPage(
                                icon = icon("paper-plane"),
                                class = "btn-lg btn-success", width = "100%"),
                   br(), br(),
+                  actionButton("ai_check_params", tr_("AI 检查当前参数"), icon = icon("robot"),
+                               width = "100%"),
+                  br(), br(),
                   if (is_local) {
                     helpText(tr_("提交前请确认上方校验提示为空、命令预览符合预期。"),
                              tr_("本地脚本将保存到 输出目录/diann_gui_scripts/ 下, stdout/stderr 日志为输出目录下 local-<任务ID>.out/.err;"),
@@ -361,6 +366,9 @@ ui <- dashboardPage(
             tags$div(class = "scrollbox", uiOutput("param_ref"))
         )
       ),
+
+      # ==================== AI 助手 ====================
+      if (!analysis_only) tabItem(tabName = "assistant", mod_agent_ui("agent")),
 
       # ==================== 更新说明 ====================
       if (!analysis_only) tabItem(tabName = "changelog",

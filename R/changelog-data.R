@@ -7,6 +7,15 @@
 
 # GUI 更新日志 (新的在前)
 CHANGELOG <- list(
+  list(ver = "v1.16.0", date = "2026-12-02", items = c(
+    "新增: 「AI 助手」页签与提交页「AI 检查当前参数」入口——把当前参数表单或历史作业快照交给 OpenAI 兼容模型做一次只读审阅, 输出 summary + 分级 findings (blocker/warning/info); 审阅只产文本, 不写回任何参数",
+    "新增: 模型设置弹窗 (base_url / model / API Key / 超时 / 回复语言 / 关闭思考模式) 与「测试连接」——先列 /models 再发一次极短 chat, 模型名不在列表只警告不阻断; 配置存 ~/.diann_gui/ai_config.json (0600, 原子写), 支持 DIANN_GUI_AI_KEY / DIANN_GUI_AI_BASE_URL / DIANN_GUI_AI_MODEL 环境变量覆盖",
+    "新增: 本地规则引擎 agent_checks_run (参数组合/资源/路径) + 上下文注入 (inst/agent: system prompt、DIA-NN 参数库、下游文档、context_rules.json), 模型只拿到规则命中的结构化事实",
+    "新增: 审阅结果卡片与存档 (输出目录 ai_review/, 无输出目录时 ~/.diann_gui/ai_reviews/), 会话内可追加提问; 取消/超时走独立异步 HTTP 句柄, 不阻塞 Shiny 事件循环",
+    "变更: UI 改为函数式传给 shinyApp (每个请求按当前 LANG 重建), 修复语言切换后旧界面文案不更新的问题; jsonlite 由 Suggests 移入 Imports",
+    "测试: 新增 6 个 test-agent-*.R (26 个用例: 配置归一化/密钥掩码/HTTP 错误路径/上下文拼装/规则引擎/审阅存档); helper.R 的 base_params 字段 mbr 更正为 reanalyse",
+    "文档: docs/AI_AGENT_INTERFACE_DESIGN.md (接口与数据流设计), docs/AI_ASSISTANT_CUSTOMIZE.md (站点自定义提示词与文档)"
+  )),
   list(ver = "v1.15.1", date = "2026-11-02", items = c(
     "修复: 「识别所有未识别镜像」识别成功后, 「已识别(缓存)」回显与下拉里的版本标签不再刷新 (v1.14.2 引入的静默回归)——队列泵换用 sif_identify_safe 异常护栏时丢掉了 reactive 刷新, 现抽取 sif_views_refresh() (行表 + bump + 下拉) 供泵与单个识别共用; CI e2e 以「识别步骤 90s 超时」暴露",
     "测试: 修复 CI r-tests 自 v1.14.1 起一直失败的两类问题——① helper 补齐 9 个内部函数别名 (sif_identify_cache/sif_identify_safe/sif_probe_update/local_jobs_note_corrupt/jobs_registry_file/jobs_registry_empty/jobs_registry_load/mail_gate_info/impute_mar_knn), 测试里的裸调用在安装态 (R CMD INSTALL + test_dir) 找不到函数; ② local_mocked_bindings 显式传 .package = \"diann.gui\", 安装态没有 pkgload 会话, 不传必报错; 修复后 9 个此前从未真正执行的用例全部跑通 (PASS 1034→1090)"

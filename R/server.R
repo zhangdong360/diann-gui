@@ -1549,6 +1549,12 @@ server <- function(input, output, session) {
   analysis_req <- reactiveVal(NULL)
   mod_analysis_server("analysis", volumes = volumes, matrix_req = analysis_req)
 
+  # ---- v1.16 AI 辅助审阅: 页签 + 提交页入口 ----
+  mod_agent_server("agent", params = params_ready)
+  observeEvent(input$ai_check_params, {
+    updateTabItems(session, "tabs", selected = "assistant")
+  })
+
   # 已完成作业清单: 来自提交记录 (done / 状态成功) 且输出目录仍存在
   analysis_jobs <- reactive({
     if (isTRUE(input$auto_refresh)) invalidateLater(15000)
