@@ -109,9 +109,9 @@ GH_SVG <- paste0(
 
 # header 右上角 GitHub 图标 (两种模式都显示)
 home_github_item <- function() {
-  tags$li(class = "dropdown",
+  tags$li(class = "dropdown gh-item",
     tags$a(href = GUI_REPO_URL, target = "_blank", rel = "noopener noreferrer", class = "gh-link",
-           style = "padding: 13px 14px; color: #fff;",
+           style = "display: flex; align-items: center; height: 50px; padding: 0 14px; color: #fff;",
            title = tr_("项目仓库 (GitHub)"), `aria-label` = tr_("项目仓库 (GitHub)"),
            HTML(GH_SVG)))
 }
@@ -183,8 +183,9 @@ home_flow_ui <- function() {
 
 home_links_ui <- function() {
   div(class = "home-links",
-    div(class = "home-link", `data-nav` = "help", role = "button", tabindex = "0",
-        icon("book"), tr_("参数速查")),
+    # v1.18: 参数速查页已移除 — 直接指向 DIA-NN 官方仓库 (参数文档由官方维护, 不会过期)
+    tags$a(class = "home-link", href = DIANN_REPO_URL, target = "_blank", rel = "noopener noreferrer",
+           icon("book"), tr_("参数速查 (DIA-NN 官方仓库)")),
     div(class = "home-link", `data-nav` = "changelog", role = "button", tabindex = "0",
         icon("clock-rotate-left"), tr_("更新说明")),
     tags$a(class = "home-link", href = home_doc_url("DIANN_GUI_新手指南.html"),

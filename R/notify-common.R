@@ -253,8 +253,14 @@ diann_job_status <- function(jobid, out_dir, out_file, script_path = "",
   if (length(out_file) == 1 && nzchar(out_file)) {
     # 提供了路径: 文件不存在/为空 = FALSE (无本次有效产物), 存在且非空 = 新旧判定
     art_new <- FALSE
-    if (file.exists(out_file)) {
-      fi <- file.info(out_file)
+    # DIA-NN 2.x: --out 给 report.tsv 时主报告实际写为 report.parquet (v1.18.1)
+    rep_path <- out_file
+    if (!file.exists(rep_path) && grepl("\\.tsv$", rep_path, ignore.case = TRUE)) {
+      alt <- sub("\\.tsv$", ".parquet", rep_path, ignore.case = TRUE)
+      if (file.exists(alt)) rep_path <- alt
+    }
+    if (file.exists(rep_path)) {
+      fi <- file.info(rep_path)
       if (!is.na(fi$size) && fi$size > 0) {
         art_new <- if (!is.na(start_epoch)) fi$mtime > (start_epoch - 5) else TRUE
       }

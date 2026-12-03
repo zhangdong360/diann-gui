@@ -124,7 +124,8 @@ and ID sequence in `~/diann_gui_local_jobs.rds` and `~/diann_gui_local_seq`
   self-contained HTML report. Completed jobs can be carried over from the job
   monitor page in one click (the standalone analysis-only mode was removed
   in v1.17.1; the full UI is the only UI).
-- **Parameter reference** — an in-app searchable DIA-NN flag reference.
+- **Parameter reference** — a home-page link to the official DIA-NN repository (the built-in
+  reference page was removed in v1.18; the official docs are the source of truth).
 
 ## Architecture
 
@@ -355,7 +356,7 @@ e-mails and the analysis HTML report are available in English and Chinese.
 2. `LANG` key in `~/.diann_gui/config.R`;
 3. default `"en"`.
 
-In the app, switch via the language dropdown in the header (top-right): the
+In the app, switch via the 中文 / EN pill in the header (top-right): the
 choice is written back to your `config.R` (`LANG <- "zh"`) and the page reloads
 once. Job status values (`运行中`, `已完成`, …) are protocol constants shared
 with scripts/logs and are not translated. Translations live in
@@ -487,12 +488,13 @@ v1.11-and-earlier registries are read as Slurm records.
 - [`docs/DIANN_GUI_技术手册.md`](docs/DIANN_GUI_技术手册.md) — full technical
   manual: architecture, every control, workflows, notification internals,
   troubleshooting.
-- **In-app parameter reference**: since v1.13 the DIA-NN documentation snapshot
-  is no longer bundled (the copyright belongs to the DIA-NN authors and the
-  terms do not permit redistribution). To enable the in-app parameter
-  quick-reference, save the official command-line reference as
-  `DIANN_param_reference.md` in your working directory — the GUI picks it up
-  automatically.
+- **Parameter reference**: the built-in reference page was removed in v1.18 —
+  the home page now links straight to the official DIA-NN repository
+  (<https://github.com/vdemichev/DiaNN>). Since v1.13 the DIA-NN documentation
+  snapshot is no longer bundled (copyright belongs to the DIA-NN authors). If
+  you save the official command-line reference as `DIANN_param_reference.md`
+  in your working directory, the GUI still reads it for the AI assistant's
+  parameter context.
 
 *(Documentation is in Chinese.)*
 

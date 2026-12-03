@@ -20,7 +20,6 @@ NAV_TARGETS <- list(
   monitor       = list(tab = "monitor",    anchor = NULL),
   downstream    = list(tab = "downstream", anchor = NULL),
   assistant     = list(tab = "assistant",  anchor = NULL),
-  help          = list(tab = "help",       anchor = NULL),
   changelog     = list(tab = "changelog",  anchor = NULL)
 )
 

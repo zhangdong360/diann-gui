@@ -21,8 +21,9 @@ archive_stale_artifacts <- function(out_dir, out_file, now = Sys.time()) {
   files <- list.files(out_dir, full.names = TRUE)
   if (!length(files)) return(empty)
   nm <- basename(files)
-  # 主报告: 精确 <base>.tsv; 矩阵: 以 <base> 开头 + 含 "matrix" + .tsv 结尾
-  is_main <- nm == paste0(base, ".tsv")
+  # 主报告: 精确 <base>.tsv 或 <base>.parquet (DIA-NN 2.x 默认 parquet);
+  # 矩阵: 以 <base> 开头 + 含 "matrix" + .tsv 结尾
+  is_main <- nm == paste0(base, ".tsv") | nm == paste0(base, ".parquet")
   is_matrix <- startsWith(nm, base) & grepl("matrix", nm, fixed = TRUE) & grepl("\\.tsv$", nm)
   keep <- (is_main | is_matrix) & !grepl(".pre_", nm, fixed = TRUE)
   keep <- keep & file.exists(files) & file.info(files)$size > 0
@@ -32,7 +33,8 @@ archive_stale_artifacts <- function(out_dir, out_file, now = Sys.time()) {
   stamp <- format(now, "%Y%m%d_%H%M%S")
   rows <- list()
   for (f in olds) {
-    tgt <- sprintf("%s.pre_%s.tsv", file.path(out_dir, tools::file_path_sans_ext(basename(f))), stamp)
+    ext <- if (grepl("\\.parquet$", f, ignore.case = TRUE)) ".parquet" else ".tsv"
+    tgt <- sprintf("%s.pre_%s%s", file.path(out_dir, tools::file_path_sans_ext(basename(f))), stamp, ext)
     # rename 跨设备失败时退回 copy + remove (与旧实现一致)
     ok <- tryCatch(
       file.rename(f, tgt) || (file.copy(f, tgt, overwrite = TRUE) && file.remove(f)),
@@ -57,7 +59,7 @@ cleanup_old_artifacts <- function(out_dir, days = 90, now = Sys.time()) {
   if (dir.exists(script_dir)) {
     cand <- c(cand, list.files(script_dir, pattern = "\\.(sh|rc)$|_desc\\.txt$", full.names = TRUE))
   }
-  cand <- c(cand, list.files(out_dir, pattern = "\\.pre_[0-9]{8}_[0-9]{6}\\.tsv$", full.names = TRUE))
+  cand <- c(cand, list.files(out_dir, pattern = "\\.pre_[0-9]{8}_[0-9]{6}\\.(tsv|parquet)$", full.names = TRUE))
   cand <- cand[file.exists(cand)]
   if (!length(cand)) return(0L)
   mt <- as.numeric(file.info(cand)$mtime)

@@ -71,11 +71,14 @@ usage_report <- function(month = format(Sys.Date(), "%Y-%m"),
   report_of <- function(out_d, out_file = NA_character_) {
     if (length(out_file) == 1 && !is.na(out_file) && nzchar(out_file)) {
       if (file.exists(out_file)) return(out_file)
-      # 记录的主报告可能已被下一次提交归档为 <base>.pre_<时间戳>.tsv; 取最新归档,
+      # DIA-NN 2.x 主报告实际为 <base>.parquet
+      alt <- sub("\\.tsv$", ".parquet", out_file, ignore.case = TRUE)
+      if (file.exists(alt)) return(alt)
+      # 记录的主报告可能已被下一次提交归档为 <base>.pre_<时间戳>.tsv/.parquet; 取最新归档,
       # 否则历史作业在月报里会退化成"未知"。
       base <- tools::file_path_sans_ext(basename(out_file))
       nm <- list.files(out_d)
-      arch <- nm[startsWith(nm, paste0(base, ".pre_")) & grepl("\\.tsv$", nm)]
+      arch <- nm[startsWith(nm, paste0(base, ".pre_")) & grepl("\\.(tsv|parquet)$", nm)]
       if (length(arch)) {
         full <- file.path(out_d, arch)
         return(full[which.max(file.info(full)$mtime)])

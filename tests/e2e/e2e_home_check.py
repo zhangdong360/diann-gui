@@ -5,7 +5,7 @@
 断言:
   (1) 默认落地页是「首页」, 且首页不含任何 Shiny 输入控件 (只读导航页)
   (2) Hero 标题/CTA、4 张环境卡、4 步流程、GitHub 图标 (href/target/rel)
-  (3) 点击首页 9 个 data-nav 目标 -> 对应页签 active
+  (3) 点击首页 8 个 data-nav 目标 -> 对应页签 active
   (4) 1024 宽无横向滚动
   (5) 浏览器控制台无 JS 错误 (Firefox 支持时)
 
@@ -28,7 +28,6 @@ NAV = [
     ("monitor", "monitor"),
     ("downstream", "downstream"),
     ("assistant", "assistant"),
-    ("help", "help"),
     ("changelog", "changelog"),
 ]
 

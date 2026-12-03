@@ -190,7 +190,7 @@
   <a href="#s7"><span class="no">07</span>常用操作③ 大队列搜库</a>
   <a href="#s8"><span class="no">08</span>提交之后 · 监控与邮件</a>
   <a href="#s9"><span class="no">09</span>常见问题速查</a>
-  <div class="foot">配套文档：《DIANN_GUI_技术手册.md》<br>GUI 内置「参数速查」「更新说明」页</div>
+  <div class="foot">配套文档：《DIANN_GUI_技术手册.md》<br>GUI 内置「更新说明」页 · 参数速查见 DIA-NN 官方仓库</div>
 </nav>
 
 <main>
@@ -201,7 +201,7 @@
     <div class="badges">
       <span>DIA 搜库定量</span><span>光谱库生成</span><span>RAW→DIA 转换</span><span>集群提交</span><span>可选单机执行</span><span>邮件通知</span>
     </div>
-    <p class="doc-link">本指南为入门教程；参数细节、命令行规则与故障排查请查阅配套《<code>DIANN_GUI_技术手册.md</code>》与 GUI 内「参数速查」页。</p>
+    <p class="doc-link">本指南为入门教程；参数细节、命令行规则与故障排查请查阅配套《<code>DIANN_GUI_技术手册.md</code>》与 DIA-NN 官方仓库（首页「参数速查」入口）。</p>
   </div>
 </header>
 
@@ -227,10 +227,10 @@
     <tr><td><b>任务队列</b></td><td>看集群资源、运行队列、历史作业、看日志、取消作业</td></tr>
     <tr><td><b>结果分析</b></td><td>蛋白矩阵的预处理、QC、差异分析、富集与 HTML 报告</td></tr>
     <tr><td><b>AI 助手</b></td><td>把当前参数或历史作业交给模型做只读审阅（需先配置模型）</td></tr>
-    <tr><td><b>参数速查</b></td><td>DIA-NN 全部 196 个命令行参数的官方说明（查询用）</td></tr>
+    <tr><td><b>参数速查</b></td><td>首页一键跳转 DIA-NN 官方仓库，查全部命令行参数的官方说明</td></tr>
     <tr><td><b>更新说明</b></td><td>各 DIA-NN 版本实测结论、官方更新日志、GUI 更新日志</td></tr>
   </table>
-  <div class="box info"><span class="t">ℹ 你不需要懂命令行</span>图形界面覆盖了常用参数；未覆盖的参数也有「额外参数」兜底。想深入了解每个参数，随时查「参数速查」页。</div>
+  <div class="box info"><span class="t">ℹ 你不需要懂命令行</span>图形界面覆盖了常用参数；未覆盖的参数也有「额外参数」兜底。想深入了解每个参数，随时从首页「参数速查」跳到 DIA-NN 官方仓库。</div>
 </section>
 
 <!-- ================= 2 准备 ================= -->
@@ -304,7 +304,7 @@
   <div class="step"><div class="no">2</div><div class="bd">
     <h4>选择输入文件</h4>
     <ul>
-      <li><b>RAW 输入方式</b>：「选择文件」弹出的文件窗口里可按住 Ctrl 多选；样本多时用「扫描目录」直接选整个目录（递归含子目录）。</li>
+      <li><b>输入方式</b>：「选择文件」弹出的文件窗口里可按住 Ctrl 多选；样本多时用「扫描目录」直接选整个目录（递归含子目录）；布鲁克 <code>.d</code> 是目录，用「手动输入」每行填一个 <code>.d</code> 路径，或点「浏览并添加目录」。</li>
       <li><b>光谱库</b>：选 <code>.speclib/.parquet/.tsv/.msp/.sptxt</code> 库文件。</li>
       <li><b>没有光谱库？</b>改为选 FASTA，并在「3. 分析参数 → FASTA搜索/库构建」勾选「执行 FASTA 酶切搜索」。</li>
       <li><b>污染物扣除</b>（可选）：勾选后自动附加内置 cRAP 污染物库（125 条），定量结果中排除角蛋白等常见污染。</li>
@@ -410,7 +410,7 @@
   <div class="box info"><span class="t">ℹ 为什么这样最稳？</span>经验谱库来自你自己仪器上实测到的谱图，鉴定量与定量质量通常优于纯预测库；且第②步的「光谱库 + 生成谱图库」组合正是 DIA-NN 官方推荐的经验库生成方式（GUI 对此只做蓝色说明、不告警）。</div>
 
   <h3>7.1 批量输入：用「扫描目录」模式</h3>
-  <p>大队列首选「RAW 输入方式 → 扫描目录」：选一次目录即可（递归包含子目录全部原始文件），不必逐个勾选。抽样做第②步时再切回「选择文件」模式挑选代表性 run。</p>
+  <p>大队列首选「输入方式 → 扫描目录」：选一次目录即可（递归包含子目录全部原始文件），不必逐个勾选。抽样做第②步时再切回「选择文件」模式挑选代表性 run；布鲁克 <code>.d</code> 用「手动输入」路径列表。</p>
 
   <h3>7.2 资源怎么给</h3>
   <ul>
@@ -479,7 +479,7 @@
   <details><summary>同事（lab 账号）说我输出的目录他读不了？</summary>
     <div class="a">让同事<b>重新登录集群</b>（组权限在登录时生效）；产出目录的共享读取请用标准 Unix 组/ACL 授权（v1.13 起 GUI 不再代做组配置）。</div></details>
   <details><summary>想改酶切 / 加修饰 / 用特殊参数怎么办？</summary>
-    <div class="a">「3. 分析参数」的「修饰」「FASTA搜索/库构建」标签可改酶切与修饰；GUI 没覆盖的参数写到「额外参数」原样追加。参数含义查「参数速查」页（196 个参数的官方说明）。</div></details>
+    <div class="a">「3. 分析参数」的「修饰」「FASTA搜索/库构建」标签可改酶切与修饰；GUI 没覆盖的参数写到「额外参数」原样追加。参数含义查 DIA-NN 官方仓库（首页「参数速查」入口）。</div></details>
   <details><summary>选哪个 DIA-NN 版本？</summary>
     <div class="a">默认 2.7.0；追求最高鉴定数用 2.6.1（实测识别数最高）；复现历史结果选当初版本。「更新说明」页有各版本实测对比与官方更新日志。</div></details>
   <details><summary>界面是英文的，如何切换成中文？</summary>
@@ -494,7 +494,7 @@
 
 <footer>
   DIA-NN GUI 新手指南 · 适用 GUI v1.12 · 2026-10-26 整理<br>
-  配套：《DIANN_GUI_技术手册.md》（命令构建规则 / 校验对照 / 故障排查）· GUI「参数速查」「更新说明」页
+  配套：《DIANN_GUI_技术手册.md》（命令构建规则 / 校验对照 / 故障排查）· GUI「更新说明」页 · DIA-NN 官方仓库（参数速查）
 </footer>
 
 </div><!-- /wrap -->

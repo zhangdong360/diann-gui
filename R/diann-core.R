@@ -30,6 +30,43 @@ path_in_scope <- function(p) {
 }
 nz_str <- function(x) !is.null(x) && length(x) > 0 && !any(is.na(x)) && all(nzchar(trimws(as.character(x))))
 
+# 手动输入的输入文件路径解析 (v1.18): 文本框每行一个路径, 也接受分号分隔 (Windows 习惯);
+# 空格不拆 —— 目录/文件名可能含空格。去首尾空白、成对引号、末尾斜杠, 去重保序。
+# 纯函数, 便于单测 (tests/testthat/test-input-paths.R)。
+parse_input_paths <- function(text) {
+  if (is.null(text) || !length(text)) return(character(0))
+  txt <- paste(as.character(text), collapse = "\n")
+  parts <- unlist(strsplit(txt, "[\n;；]+", perl = TRUE), use.names = FALSE)
+  parts <- trimws(parts)
+  parts <- parts[nzchar(parts)]
+  parts <- sub("^[\"']", "", parts)
+  parts <- sub("[\"']$", "", parts)
+  parts <- trimws(parts)
+  parts <- parts[nzchar(parts)]
+  stripped <- sub("/+$", "", parts)
+  stripped[!nzchar(stripped)] <- "/"   # 根目录本身 ("/") 去掉尾斜杠会变空串
+  stripped[!duplicated(stripped)]
+}
+
+# 输入类型判定: "d" = 布鲁克 .d 目录, "raw" = Thermo .raw, "other" = mzML/.dia 等
+input_kinds <- function(paths) {
+  p <- as.character(paths %||% character(0))
+  if (!length(p)) return(character(0))
+  out <- rep("other", length(p))
+  out[grepl("\\.d/?$", p, ignore.case = TRUE)] <- "d"
+  out[grepl("\\.raw$", p, ignore.case = TRUE)] <- "raw"
+  out
+}
+
+# 表格列名本地化 (v1.18): zh 原样返回; en 按翻译表译列名, 未收录的列名保留原样。
+# 监控页 sinfo / sacct / 本会话提交记录的数据框列名是中文, 英文界面下会残留中文。
+localize_col_names <- function(d) {
+  if (is.null(d) || !is.data.frame(d) || !ncol(d)) return(d)
+  tr <- if (exists("tr_", mode = "function")) get("tr_", mode = "function") else function(x) x
+  names(d) <- vapply(names(d), function(n) tr(n), character(1), USE.NAMES = FALSE)
+  d
+}
+
 # 容器可见性: apptainer 默认只绑 $HOME / cwd / /tmp, 其它路径必须显式 --bind。
 # 返回不在任何 root 之下的路径 (用于提交前警告; v1.4 事故类别)。
 container_visible <- function(paths, roots) {

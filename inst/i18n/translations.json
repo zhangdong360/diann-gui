@@ -5215,6 +5215,218 @@
     {
       "zh": "这里是分析流程的第 ①② 步：选择 apptainer 运行时与 DIA-NN 镜像。两项配置按用户保存在本机（config.R 与 ~/.diann_gui 缓存），一次设好、每次提交复用；「提交分析」页从第 ③ 步开始。",
       "en": "Steps ①② of the workflow: choose the apptainer runtime and DIA-NN image here. Both are stored per user on this machine (config.R and the ~/.diann_gui cache) and reused for every submission; the Submit page continues from step ③."
+    },
+    {
+      "zh": "界面语言: 点「中」或「En」直接切换 (切换后页面自动刷新一次)",
+      "en": "UI language: click 中 or En to switch (the page reloads once)"
+    },
+    {
+      "zh": "输入方式:",
+      "en": "Input mode:"
+    },
+    {
+      "zh": "手动输入",
+      "en": "Manual paths"
+    },
+    {
+      "zh": "选择输入文件",
+      "en": "Select input files"
+    },
+    {
+      "zh": "选择待分析的原始文件 (.raw/.mzML/.dia, 可多选)",
+      "en": "Select raw files to analyse (.raw/.mzML/.dia, multiple selection)"
+    },
+    {
+      "zh": "布鲁克 .d 是目录, 文件选择器里选不到 — 请用「手动输入」或「扫描目录」",
+      "en": "A Bruker .d is a directory and cannot be picked here — use Manual paths or Scan directory."
+    },
+    {
+      "zh": "选择输入目录",
+      "en": "Select input directory"
+    },
+    {
+      "zh": "选择包含原始文件或 .d 目录的目录 (DIA-NN --dir-all 扫描)",
+      "en": "Select a directory containing raw files or .d folders (scanned by DIA-NN --dir-all)"
+    },
+    {
+      "zh": "手动输入路径 (每行一个, 支持 .raw 与 .d):",
+      "en": "Input paths (one per line; .raw and .d supported):"
+    },
+    {
+      "zh": "浏览并添加目录",
+      "en": "Browse and add folder"
+    },
+    {
+      "zh": "选择 .d 目录或包含原始文件的目录, 选中后自动追加到上面的文本框",
+      "en": "Pick a .d folder (or a folder with raw files); it is appended to the text box above"
+    },
+    {
+      "zh": "布鲁克 .d 只需填写其目录路径 (如 /data/xxx.d); .raw/.mzML/.dia 也可直接粘贴",
+      "en": "For a Bruker .d just enter its folder path (e.g. /data/xxx.d); .raw/.mzML/.dia paths can be pasted as well"
+    },
+    {
+      "zh": "仅执行输入文件转换 (.raw/.d → .dia, --convert)",
+      "en": "Convert input files only (.raw/.d → .dia, --convert)"
+    },
+    {
+      "zh": "勾选后忽略分析参数; 转换后的 .dia 文件保存在输入文件所在目录",
+      "en": "Analysis parameters are ignored when checked; the converted .dia files are written next to the input files"
+    },
+    {
+      "zh": "覆盖输入文件 (用导入路径)",
+      "en": "Override input files (use imported paths)"
+    },
+    {
+      "zh": "覆盖输入目录 (用导入路径)",
+      "en": "Override input directory (use imported paths)"
+    },
+    {
+      "zh": "参数速查 (DIA-NN 官方仓库)",
+      "en": "Parameter reference (DIA-NN official repository)"
+    },
+    {
+      "zh": "未选输入文件",
+      "en": "No input files selected"
+    },
+    {
+      "zh": "共 %d 个输入 (其中 .d 目录 %d 个):",
+      "en": "Inputs: %d (of which .d folders: %d):"
+    },
+    {
+      "zh": "共 %d 个输入:",
+      "en": "Inputs: %d:"
+    },
+    {
+      "zh": "输入目录",
+      "en": "Input directory"
+    },
+    {
+      "zh": "输入文件 ×%d (已写入导入覆盖层)",
+      "en": "Input files ×%d (written to the import override)"
+    },
+    {
+      "zh": "输入目录 (--dir/--dir-all): %s",
+      "en": "Input directory (--dir/--dir-all): %s"
+    },
+    {
+      "zh": "✗ 未选择输入文件/目录",
+      "en": "✗ No input files/folders selected"
+    },
+    {
+      "zh": "⚠ 手动输入的路径不存在 (或 GUI 运行身份不可见): %s",
+      "en": "⚠ Manually entered paths do not exist (or are not visible to the GUI account): %s"
+    },
+    {
+      "zh": "ℹ 已选 %d 个布鲁克 .d 目录 (DIA-NN Linux 原生读取; 无需先转 mzML/.dia)",
+      "en": "ℹ %d Bruker .d folder(s) selected (read natively by DIA-NN on Linux; no mzML/.dia conversion needed)"
+    },
+    {
+      "zh": "ℹ 转换模式: 命令仅包含输入文件与 --convert, .dia 文件将保存在输入文件所在目录",
+      "en": "ℹ Conversion mode: the command contains only the input files and --convert; .dia files are written next to the input files"
+    },
+    {
+      "zh": "已切换为转换模式 (.raw/.d → .dia): 只需选择输入文件与输出目录, 其余分析参数将被忽略",
+      "en": "Switched to conversion mode (.raw/.d → .dia): only the input files and the output folder are needed; other analysis parameters are ignored"
+    },
+    {
+      "zh": "节点",
+      "en": "Node"
+    },
+    {
+      "zh": "分区",
+      "en": "Partition"
+    },
+    {
+      "zh": "CPU(分配/空闲/总)",
+      "en": "CPU (alloc/idle/total)"
+    },
+    {
+      "zh": "状态",
+      "en": "State"
+    },
+    {
+      "zh": "总内存(GB)",
+      "en": "Total memory (GB)"
+    },
+    {
+      "zh": "空闲内存(GB)",
+      "en": "Idle memory (GB)"
+    },
+    {
+      "zh": "CPU负载",
+      "en": "CPU load"
+    },
+    {
+      "zh": "信息",
+      "en": "Info"
+    },
+    {
+      "zh": "作业ID",
+      "en": "Job ID"
+    },
+    {
+      "zh": "作业名",
+      "en": "Job name"
+    },
+    {
+      "zh": "运行时长",
+      "en": "Elapsed"
+    },
+    {
+      "zh": "结束时间",
+      "en": "End time"
+    },
+    {
+      "zh": "jobid",
+      "en": "Job ID"
+    },
+    {
+      "zh": "任务名",
+      "en": "Job name"
+    },
+    {
+      "zh": "版本",
+      "en": "Version"
+    },
+    {
+      "zh": "提交时间",
+      "en": "Submitted"
+    },
+    {
+      "zh": "邮箱",
+      "en": "Email"
+    },
+    {
+      "zh": "后端",
+      "en": "Backend"
+    },
+    {
+      "zh": "提示",
+      "en": "Notice"
+    },
+    {
+      "zh": "sif路径",
+      "en": "SIF path"
+    },
+    {
+      "zh": "大小(GB)",
+      "en": "Size (GB)"
+    },
+    {
+      "zh": "修改日期",
+      "en": "Modified"
+    },
+    {
+      "zh": "⚠ 输入含布鲁克 .d: DIA-NN 的 --convert 只支持可导出 .dia 的采集类型 —— Slice-PASEF 类型的 .d 会报 \"Slice-type .d acquisitions cannot be exported to .dia format\", 这类数据请取消本勾选直接分析",
+      "en": "⚠ Bruker .d input selected: DIA-NN --convert only supports acquisition types that can be exported to .dia — Slice-PASEF .d files fail with \"Slice-type .d acquisitions cannot be exported to .dia format\"; uncheck this option and analyse them directly."
+    },
+    {
+      "zh": "未在以上面板覆盖的参数均可在此填写; 完整参数说明见 DIA-NN 官方仓库 (https://github.com/vdemichev/DiaNN)。",
+      "en": "Any parameter not covered by the panels above can be entered here; the full reference is in the official DIA-NN repository (https://github.com/vdemichev/DiaNN)."
+    },
+    {
+      "zh": "界面语言: 点「中文」或「EN」直接切换 (切换后页面自动刷新一次)",
+      "en": "UI language: click 中文 or EN to switch (the page reloads once)"
     }
   ]
 }

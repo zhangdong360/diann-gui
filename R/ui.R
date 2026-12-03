@@ -9,20 +9,67 @@ backend <- cfg_get("EXEC_BACKEND_RESOLVED") %||% "slurm"
 if (!backend %in% c("slurm", "local")) backend <- "slurm"
 is_local <- identical(backend, "local")
 backend_cn <- if (is_local) "本地单机" else "Slurm 集群"
-# v1.15 界面语言: header 右上角下拉切换 (写配置 + 自动刷新页面, 见 app_server)。
+# v1.15 界面语言切换 (写配置 + 自动刷新页面, 见 app_server); v1.18 起改为「中 / En」分段按钮。
 # 初始选中值按本次会话解析出的 LANG 渲染; 刷新后 app_ui 以新语言重建全部界面。
 lang_cur <- i18n_lang()
-lang_menu_item <- tags$li(class = "dropdown",
-  tags$a(href = "#", class = "dropdown-toggle", `data-toggle` = "dropdown",
-         title = tr_("界面语言"), icon("language"), style = "padding: 13px 14px;"),
-  tags$ul(class = "dropdown-menu", style = "padding: 12px 15px; min-width: 175px;",
-          onclick = "event.stopPropagation();",
-    tags$li(tags$label(tr_("界面语言"), style = "font-weight: 600; color: #444;")),
-    tags$li(selectInput("lang_switch", NULL,
-                        choices = c("English" = "en", "中文" = "zh"),
-                        selected = lang_cur, width = "140px")),
-    tags$li(style = "padding: 6px 2px 0 2px; font-size: 11px; color: #777; white-space: normal;",
-            tr_("切换后页面自动刷新一次。"))))
+# v1.18: 下拉菜单 -> 标题栏「中 / En」分段按钮。一眼看出按钮用途, 点一下即切换, 少一层操作。
+# 仍是单个 input$lang_switch (值 zh/en), lang_switch_server() 的写配置 + 整页刷新逻辑不变。
+lang_menu_item <- tags$li(class = "dropdown lang-switch-item",
+  title = tr_("界面语言: 点「中文」或「EN」直接切换 (切换后页面自动刷新一次)"),
+  tags$div(class = "lang-seg", role = "group", `aria-label` = tr_("界面语言"),
+    tags$a(href = "#", class = paste("lang-seg-opt", if (identical(lang_cur, "zh")) "active"),
+           role = "button", `aria-pressed` = if (identical(lang_cur, "zh")) "true" else "false",
+           `data-lang` = "zh", "中文"),
+    tags$a(href = "#", class = paste("lang-seg-opt", if (identical(lang_cur, "en")) "active"),
+           role = "button", `aria-pressed` = if (identical(lang_cur, "en")) "true" else "false",
+           `data-lang` = "en", "EN")))
+# 分段胶囊样式 (v1.18): 与 GitHub 图标同一基线。
+# 关键: 必须写 .navbar-nav > li.xxx —— Bootstrap 的 .nav>li{display:block} 优先级
+# (0,1,1) 高于 .lang-switch-item (0,1,0), 否则 li 不是 flex, 胶囊会按行内基线
+# 上浮 (v1.18.0 就是这样错位的)。
+LANG_CSS_TAG <- tags$style(HTML(paste(c(
+  ".navbar-nav > li.gh-item, .navbar-nav > li.lang-switch-item {",
+  "  display: flex; align-items: center; height: 50px; line-height: 1; }",
+  ".navbar-nav > li.lang-switch-item { padding: 0 10px 0 2px; background: transparent; }",
+  ".navbar-nav > li.lang-switch-item:hover { background: transparent; }",
+  ".lang-seg { display: inline-flex; align-items: center; gap: 2px; height: 26px;",
+  "  padding: 0 2px; box-sizing: border-box; border-radius: 999px;",
+  "  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .45); }",
+  ".lang-seg-opt { display: inline-flex; align-items: center; justify-content: center;",
+  "  height: 20px; padding: 0 12px; box-sizing: border-box; border-radius: 999px;",
+  "  font-size: 12px; font-weight: 600; line-height: 20px; letter-spacing: .2px;",
+  "  color: rgba(255, 255, 255, .9) !important; text-decoration: none !important;",
+  "  cursor: pointer; transition: background .15s ease, color .15s ease; }",
+  ".lang-seg-opt:hover, .lang-seg-opt:focus { background: rgba(255, 255, 255, .18);",
+  "  color: #fff !important; text-decoration: none !important; outline: none; }",
+  ".lang-seg-opt.active { background: #fff; color: #1d4468 !important;",
+  "  box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }",
+  ".lang-seg-opt.active:hover, .lang-seg-opt.active:focus { background: #fff; color: #1d4468 !important; }"
+), collapse = "\n")))
+# 点击已选中项不触发任何请求; 切换时置 input$lang_switch = zh/en, 服务端写配置并整页刷新。
+LANG_JS_TAG <- tags$script(HTML(paste(c(
+  "(function () {",
+  "  function pick(el) {",
+  "    if (!el || el.classList.contains('active')) return;",
+  "    var lang = el.getAttribute('data-lang');",
+  "    if (!lang || !window.Shiny) return;",
+  "    Shiny.setInputValue('lang_switch', lang, { priority: 'event' });",
+  "  }",
+  "  document.addEventListener('click', function (ev) {",
+  "    var el = ev.target && ev.target.closest ? ev.target.closest('.lang-seg-opt') : null;",
+  "    if (!el) return;",
+  "    ev.preventDefault();",
+  "    pick(el);",
+  "  });",
+  "  document.addEventListener('keydown', function (ev) {",
+  "    if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;",
+  "    var el = ev.target && ev.target.closest ? ev.target.closest('.lang-seg-opt') : null;",
+  "    if (!el) return;",
+  "    ev.preventDefault();",
+  "    pick(el);",
+  "  });",
+  "})();"
+), collapse = "\n")))
 # SIF 运行时版本要求 (apptainer ≥ 1.0 / singularity ≥ 3.0) 的统一文案:
 # 先算成 HTML 字符串, 再交给 helpText, 避免多层嵌套把 UI 结构写乱。
 sif_min_txt <- sif_min_version_text()
@@ -51,7 +98,6 @@ ui <- dashboardPage(
       menuItem(tr_("任务队列"), tabName = "monitor", icon = icon("list-ul")),
       menuItem(tr_("结果分析"), tabName = "downstream", icon = icon("chart-column")),
       menuItem(tr_("AI 助手"), tabName = "assistant", icon = icon("robot")),
-      menuItem(tr_("参数速查"), tabName = "help", icon = icon("book")),
       menuItem(tr_("更新说明"), tabName = "changelog", icon = icon("history")))
     # id 供 updateTabItems 服务端切页 (结果分析入口联动)
     sidebarMenu(id = "tabs", .list = an_menu_items)
@@ -148,14 +194,25 @@ ui <- dashboardPage(
         fluidRow(
           box(id = "box-files", title = tr_("1. 文件与数据库"), status = "primary", solidHeader = TRUE, width = 12,
               column(3,
-                radioButtons("raw_mode", tr_("RAW 输入方式:"), inline = TRUE,
-                             choices = setNames(c("files", "dir"), c(tr_("选择文件"), tr_("扫描目录")))),
+                # v1.18: 「RAW 输入方式」->「输入方式」; 新增手动输入 (支持布鲁克 .d 目录,
+                # 以及数据在文件选择器数据卷之外时直接粘贴绝对路径)。
+                radioButtons("raw_mode", tr_("输入方式:"), inline = TRUE,
+                             choices = setNames(c("files", "dir", "manual"),
+                                                c(tr_("选择文件"), tr_("扫描目录"), tr_("手动输入")))),
                 conditionalPanel("input.raw_mode == 'files'",
-                  shinyFilesButton("raw_files", tr_("选择 RAW 文件"), tr_("选择待分析的原始文件 (可多选)"), multiple = TRUE)
+                  shinyFilesButton("raw_files", tr_("选择输入文件"), tr_("选择待分析的原始文件 (.raw/.mzML/.dia, 可多选)"), multiple = TRUE),
+                  helpText(tr_("布鲁克 .d 是目录, 文件选择器里选不到 — 请用「手动输入」或「扫描目录」"))
                 ),
                 conditionalPanel("input.raw_mode == 'dir'",
-                  shinyDirButton("raw_dir_btn", tr_("选择 RAW 目录"), tr_("选择包含原始文件的目录 (递归扫描)")),
+                  shinyDirButton("raw_dir_btn", tr_("选择输入目录"), tr_("选择包含原始文件或 .d 目录的目录 (DIA-NN --dir-all 扫描)")),
                   verbatimTextOutput("raw_dir_display")
+                ),
+                conditionalPanel("input.raw_mode == 'manual'",
+                  textAreaInput("raw_manual", tr_("手动输入路径 (每行一个, 支持 .raw 与 .d):"),
+                                height = "86px",
+                                placeholder = "/path/to/run.raw\n/path/to/20221016_sample.d"),
+                  shinyDirButton("raw_dotd_btn", tr_("浏览并添加目录"), tr_("选择 .d 目录或包含原始文件的目录, 选中后自动追加到上面的文本框")),
+                  helpText(tr_("布鲁克 .d 只需填写其目录路径 (如 /data/xxx.d); .raw/.mzML/.dia 也可直接粘贴"))
                 ),
                 verbatimTextOutput("raw_path_display"),
                 helpText(tr_("注意: DIA-NN 会在 RAW 目录生成 *.raw.quant 缓存并自动复用, 同一目录混用不同谱库/版本的分析可能报 library size mismatch, 必要时删除 *.raw.quant"))
@@ -188,8 +245,8 @@ ui <- dashboardPage(
               textInput("report_name", tr_("主报告文件名 (自动加 .tsv):"), "report"),
               shinyDirButton("temp_dir", tr_("选择临时目录 --temp (可选)"), tr_("选择临时目录")),
               verbatimTextOutput("temp_path_display"),
-              checkboxInput("convert_only", tr_("仅执行 RAW→DIA 转换 (--convert)"), FALSE),
-              helpText(tr_("勾选后忽略分析参数; 转换后的 .dia 文件保存在 RAW 文件所在目录"))
+              checkboxInput("convert_only", tr_("仅执行输入文件转换 (.raw/.d → .dia, --convert)"), FALSE),
+              helpText(tr_("勾选后忽略分析参数; 转换后的 .dia 文件保存在输入文件所在目录"))
           ),
           box(id = "box-params", title = tr_("3. 分析参数"), status = "warning", solidHeader = TRUE, width = 8,
               fluidRow(
@@ -213,8 +270,8 @@ ui <- dashboardPage(
               ),
               column(4,
                 actionButton("import_btn", tr_("解析并填充参数"), icon = icon("download"), class = "btn-primary", width = "100%"),
-                checkboxInput("use_imported_raws", tr_("覆盖 RAW 文件 (用导入路径)"), FALSE),
-                checkboxInput("use_imported_raw_dir", tr_("覆盖 RAW 目录 (用导入路径)"), FALSE),
+                checkboxInput("use_imported_raws", tr_("覆盖输入文件 (用导入路径)"), FALSE),
+                checkboxInput("use_imported_raw_dir", tr_("覆盖输入目录 (用导入路径)"), FALSE),
                 checkboxInput("use_imported_lib", tr_("覆盖光谱库 library (用导入路径)"), FALSE),
                 checkboxInput("use_imported_fasta", tr_("覆盖 FASTA (用导入路径)"), FALSE),
                 checkboxInput("use_imported_ref", tr_("覆盖校准库 ref (用导入路径)"), FALSE),
@@ -373,14 +430,6 @@ ui <- dashboardPage(
         analysis_ui("analysis")
       ),
 
-      # ==================== 参数速查 ====================
-      tabItem(tabName = "help",
-        box(title = tr_("DIA-NN 命令行参数速查"), status = "primary", solidHeader = TRUE, width = 12,
-            verbatimTextOutput("doc_path_display"),
-            tags$div(class = "scrollbox", uiOutput("param_ref"))
-        )
-      ),
-
       # ==================== AI 助手 ====================
       tabItem(tabName = "assistant", mod_agent_ui("agent")),
 
@@ -408,7 +457,7 @@ ui <- dashboardPage(
         )
       )
     )
-    tagList(tags$head(PARAM_CSS_TAG), HOME_CSS_TAG, HOME_JS_TAG,
+    tagList(tags$head(PARAM_CSS_TAG), LANG_CSS_TAG, HOME_CSS_TAG, HOME_JS_TAG, LANG_JS_TAG,
             do.call(tabItems, an_tab_items[!vapply(an_tab_items, is.null, logical(1))]),
             # v1.15 语言切换: server 写完配置后发此消息, 浏览器整页重载,
             # 新会话的 app_ui 按新 LANG 重建 (语言在会话期间不热切换)。

@@ -55,7 +55,7 @@ test_that("首页静态结构: 环境卡输出位 / 4 步流程 / 帮助链接 /
 
 test_that("NAV_TARGETS 的页签与锚点在 ui 中真实存在", {
   nt <- diann.gui:::NAV_TARGETS
-  expect_length(nt, 10)
+  expect_length(nt, 9)   # v1.18: 移除 help (参数速查页已删除)
   h <- ui_html()
   tabs <- unique(regmatches(h, gregexpr('data-value="[a-z]+"', h))[[1]])
   tabs <- sub('^data-value="', "", sub('"$', "", tabs))

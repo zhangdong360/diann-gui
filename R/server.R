@@ -45,7 +45,8 @@ server <- function(input, output, session) {
   import_txt <- reactiveValues(txt = tr_("尚未导入命令"))
 
   # ---------- 文件选择器 ----------
-  shinyFileChoose(input, "raw_files", roots = volumes, filetypes = c("raw", "mzML", "dia", "wiff"))
+  # v1.18: 输入文件选择器放宽到 DIA-NN 原生支持的格式 (.d 是目录, 用下面的 raw_dotd_btn 浏览添加)
+  shinyFileChoose(input, "raw_files", roots = volumes, filetypes = c("raw", "mzML", "dia", "wiff", "d"))
   shinyFileChoose(input, "lib_file", roots = volumes, filetypes = c("speclib", "parquet", "tsv", "msp", "sptxt"))
   shinyFileChoose(input, "ref_file", roots = volumes, filetypes = c("speclib", "parquet", "tsv", "msp", "sptxt"))
   shinyFileChoose(input, "fasta_file", roots = volumes, filetypes = c("fasta", "fa"))
@@ -53,7 +54,18 @@ server <- function(input, output, session) {
   shinyDirChoose(input, "out_dir", roots = volumes)
   shinyDirChoose(input, "temp_dir", roots = volumes)
   shinyDirChoose(input, "raw_dir_btn", roots = volumes)
+  shinyDirChoose(input, "raw_dotd_btn", roots = volumes)   # 手动输入模式: 浏览 .d / 目录并追加
   shinyDirChoose(input, "log_dir_btn", roots = volumes)
+
+  # 手动输入模式: 「浏览并添加目录」把选中的 .d 目录 (或普通目录) 追加到文本框 (每行一个)
+  observeEvent(input$raw_dotd_btn, {
+    dp <- tryCatch(as.character(parseDirPath(volumes, input$raw_dotd_btn)), error = function(e) character(0))
+    if (!length(dp) || !nzchar(dp[1])) return()
+    cur <- trimws(input$raw_manual %||% "")
+    add <- sub("/+$", "", dp[1])
+    new <- if (nzchar(cur)) paste0(sub("\\s+$", "", cur), "\n", add) else add
+    updateTextAreaInput(session, "raw_manual", value = new)
+  }, ignoreInit = TRUE)
 
   # sif 浏览选择 → 回填自定义路径输入框 (单一事实来源仍是 custom_sif, 手动修改不受影响)
   observeEvent(input$sif_pick, {
@@ -259,7 +271,13 @@ server <- function(input, output, session) {
     }
   })
 
+  # 输入文件集合: 手动输入 (支持 .d 目录) > 命令导入覆盖层 > 文件选择器
+  # 空手输框时回落到导入/选择器, 避免切到「手动输入」后已选文件凭空消失。
   selected_raws <- reactive({
+    if (identical(input$raw_mode, "manual")) {
+      man <- parse_input_paths(input$raw_manual %||% "")
+      if (length(man)) return(man)
+    }
     if (isTRUE(input$use_imported_raws) && length(ov$raws)) ov$raws
     else as.character(parseFilePaths(volumes, input$raw_files)$datapath)
   })
@@ -573,8 +591,12 @@ server <- function(input, output, session) {
   })
   output$sif_verify_result <- renderUI(sif_verify())
   output$raw_path_display <- renderText({
-    mk <- if (isTRUE(input$use_imported_raws) && length(ov$raws)) tr_("(导入) ") else ""
-    if (length(selected_raws())) paste0(mk, paste(selected_raws(), collapse = "\n")) else tr_("未选 RAW 文件")
+    mk <- if (!identical(input$raw_mode, "manual") && isTRUE(input$use_imported_raws) && length(ov$raws)) tr_("(导入) ") else ""
+    rs <- selected_raws()
+    if (!length(rs)) return(tr_("未选输入文件"))
+    nd <- sum(input_kinds(rs) == "d")
+    head <- if (nd > 0) tr_("共 %d 个输入 (其中 .d 目录 %d 个):", length(rs), nd) else tr_("共 %d 个输入:", length(rs))
+    paste0(mk, head, "\n", paste(rs, collapse = "\n"))
   })
   output$raw_dir_display <- renderText({
     mk <- if (isTRUE(input$use_imported_raw_dir) && nz_str(ov$raw_dir)) tr_("(导入) ") else ""
@@ -772,8 +794,20 @@ server <- function(input, output, session) {
       })
     }
     has_raws <- length(p$raws) > 0 || nz_str(p$raw_dir)
-    # 预测库独立生成模式 (--gen-spec-lib) 不需要 RAW 文件
-    if (!has_raws && !isTRUE(p$gen_spec_lib)) msgs <- c(msgs, tr_("✗ 未选择 RAW 文件/目录"))
+    # 预测库独立生成模式 (--gen-spec-lib) 不需要输入文件
+    if (!has_raws && !isTRUE(p$gen_spec_lib)) msgs <- c(msgs, tr_("✗ 未选择输入文件/目录"))
+    # 手动输入 (v1.18): 路径必须存在且对 GUI 身份可见, 否则容器里同样读不到
+    if (identical(p$raw_mode, "manual") && length(p$raws)) {
+      miss <- p$raws[!file.exists(p$raws)]
+      if (length(miss)) {
+        warn <- c(warn, tr_("⚠ 手动输入的路径不存在 (或 GUI 运行身份不可见): %s",
+                            paste(utils::head(miss, 5L), collapse = ", ")))
+      }
+    }
+    nd <- sum(input_kinds(p$raws) == "d")
+    if (nd > 0) {
+      info <- c(info, tr_("ℹ 已选 %d 个布鲁克 .d 目录 (DIA-NN Linux 原生读取; 无需先转 mzML/.dia)", nd))
+    }
     if (!nz_str(p$out_dir)) msgs <- c(msgs, tr_("✗ 未选择输出目录"))
     else if (dir.exists(p$out_dir) && file.access(p$out_dir, 2) != 0) {
       msgs <- c(msgs, tr_("✗ 输出目录对 GUI 运行身份 (%s) 不可写, 将无法保存脚本/结果: %s — 请改用输出工作区目录 (如 project/), 或请目录属主为 GUI 账户授权 (setfacl -m u:%s:rwx 或 chgrp+2770)",
@@ -793,7 +827,11 @@ server <- function(input, output, session) {
       }
     }
     if (isTRUE(p$convert_only)) {
-      warn <- c(warn, tr_("ℹ 转换模式: 命令仅包含文件与 --convert, .dia 文件将保存在 RAW 文件所在目录"))
+      warn <- c(warn, tr_("ℹ 转换模式: 命令仅包含输入文件与 --convert, .dia 文件将保存在输入文件所在目录"))
+      # 实测 (DIA-NN 2.7.0): Slice-PASEF 类型的 .d 会被 DIA-NN 拒绝导出 .dia, 直接分析才可行
+      if (any(input_kinds(p$raws) == "d")) {
+        warn <- c(warn, tr_("⚠ 输入含布鲁克 .d: DIA-NN 的 --convert 只支持可导出 .dia 的采集类型 —— Slice-PASEF 类型的 .d 会报 \"Slice-type .d acquisitions cannot be exported to .dia format\", 这类数据请取消本勾选直接分析"))
+      }
     } else {
       if (!nz_str(p$out_file)) msgs <- c(msgs, tr_("✗ 主报告文件名不能为空"))
       else if (grepl("[/\\\\\r\n\t]", p$report_name)) msgs <- c(msgs, tr_("✗ 主报告文件名不能包含 / \\ 或换行"))
@@ -933,7 +971,7 @@ server <- function(input, output, session) {
   })
   observeEvent(input$preset_convert, {
     updateCheckboxInput(session, "convert_only", value = TRUE)
-    showNotification(tr_("已切换为 RAW→DIA 转换模式: 只需选择 RAW 文件与输出目录, 其余分析参数将被忽略"),
+    showNotification(tr_("已切换为转换模式 (.raw/.d → .dia): 只需选择输入文件与输出目录, 其余分析参数将被忽略"),
                      type = "message", duration = 12)
   })
 
@@ -1035,8 +1073,8 @@ server <- function(input, output, session) {
       if (length(bad)) rejected <<- c(rejected, sprintf("  %s: %s", label, paste(bad, collapse = ", ")))
       if (length(x) == 1) (if (ok) x else "") else x[ok]
     }
-    f$raws <- scope_keep(f$raws, "RAW")
-    f$raw_dir <- scope_keep(f$raw_dir, tr_("RAW 目录"))
+    f$raws <- scope_keep(f$raws, "输入文件")
+    f$raw_dir <- scope_keep(f$raw_dir, tr_("输入目录"))
     f$fastas <- scope_keep(f$fastas, "FASTA")
     f$lib <- scope_keep(f$lib, tr_("光谱库"))
     f$ref <- scope_keep(f$ref, tr_("校准库"))
@@ -1054,7 +1092,8 @@ server <- function(input, output, session) {
       if (nz_str(f$ref))     updateCheckboxInput(session, "use_imported_ref", value = TRUE)
       if (nz_str(f$out_dir)) updateCheckboxInput(session, "use_imported_out", value = TRUE)
       if (nz_str(f$temp))    updateCheckboxInput(session, "use_imported_temp", value = TRUE)
-      # RAW 输入方式随导入内容切换, 否则 dir 模式会忽略导入的 --f、files 模式会忽略 --dir-all
+      # 输入方式随导入内容切换, 否则 dir 模式会忽略导入的 --f、files 模式会忽略 --dir-all
+      # 导入内容总是落到 files/dir 模式: 手动输入框是用户显式输入, 不被导入静默覆盖
       if (nz_str(f$raw_dir) && !length(f$raws)) updateRadioButtons(session, "raw_mode", selected = "dir")
       if (length(f$raws) && !nz_str(f$raw_dir)) updateRadioButtons(session, "raw_mode", selected = "files")
     }
@@ -1071,8 +1110,8 @@ server <- function(input, output, session) {
     if (length(pr$fixed_mods) > 3) info <- c(info, tr_("⚠ 固定修饰超过 3 行, 仅导入前 3 行 (丢弃 %d 行)", length(pr$fixed_mods) - 3L))
     if (length(pr$bool)) info <- c(info, tr_("布尔旗标: %s", paste(pr$bool, collapse = " ")))
     if (length(pr$num)) info <- c(info, tr_("数值: %s", paste(sprintf("%s = %s", names(pr$num), unlist(pr$num)), collapse = "; ")))
-    if (length(f$raws)) info <- c(info, tr_("RAW 文件 ×%d (已写入导入覆盖层)", length(f$raws)))
-    if (nz_str(f$raw_dir)) info <- c(info, tr_("RAW 目录 (--dir/--dir-all): %s", f$raw_dir))
+    if (length(f$raws)) info <- c(info, tr_("输入文件 ×%d (已写入导入覆盖层)", length(f$raws)))
+    if (nz_str(f$raw_dir)) info <- c(info, tr_("输入目录 (--dir/--dir-all): %s", f$raw_dir))
     if (length(f$fastas)) info <- c(info, tr_("FASTA ×%d (已写入导入覆盖层)", length(f$fastas)))
     if (nz_str(f$lib)) info <- c(info, tr_("光谱库: %s", f$lib))
     if (nz_str(f$out_dir)) info <- c(info, tr_("输出目录: %s", f$out_dir))
@@ -1120,9 +1159,11 @@ server <- function(input, output, session) {
   output$sinfo_table <- renderTable({
     d <- sinfo_df()
     if (is.null(d)) {
-      data.frame(信息 = if (is_local) tr_("本地模式: 无 Slurm 集群节点资源表")
-                        else tr_("(sinfo 无输出——无法获取集群节点信息)"), stringsAsFactors = FALSE)
-    } else d
+      d <- data.frame(信息 = if (is_local) tr_("本地模式: 无 Slurm 集群节点资源表")
+                            else tr_("(sinfo 无输出——无法获取集群节点信息)"), stringsAsFactors = FALSE)
+    }
+    # v1.18: 英文界面下表头不留中文 (列名统一走翻译表)
+    localize_col_names(d)
   }, striped = TRUE, bordered = TRUE, na = "-")
 
   # ---------- 提交 ----------
@@ -1189,7 +1230,7 @@ server <- function(input, output, session) {
         return()
       }
       jid <- as.character(res$job_id)
-      backend_cn <- if (is_local) "本地" else "Slurm"
+      backend_cn <- if (is_local) tr_("本地") else "Slurm"
       jobs$jobs <- rbind(jobs$jobs, data.frame(
         jobid = jid, 任务名 = job_name, 版本 = p$ver,
         输出目录 = p$out_dir, 提交时间 = format(Sys.time(), "%H:%M:%S"),
@@ -1251,6 +1292,8 @@ server <- function(input, output, session) {
   })
   # sacct 状态码 → 中文 (20.11 的 CANCELLED 可能带 "by <uid>" 尾巴, 用前缀匹配)
   sacct_state_cn <- function(s) {
+    # 英文界面保留 Slurm 原始状态码 (COMPLETED/RUNNING/...), 不再映射成中文
+    if (!identical(i18n_lang(), "zh")) return(as.character(s))
     map <- c(COMPLETED = "已完成", RUNNING = "运行中", PENDING = "排队中", COMPLETING = "收尾中",
              CONFIGURING = "配置中", FAILED = "失败", TIMEOUT = "超时", OUT_OF_MEMORY = "内存超限",
              NODE_FAIL = "节点故障", PREEMPTED = "被抢占", SUSPENDED = "挂起", BOOT_FAIL = "启动失败",
@@ -1284,9 +1327,10 @@ server <- function(input, output, session) {
     d$状态 <- sacct_state_cn(d$状态)
     d$运行时长[!nzchar(d$运行时长) | grepl("^Unknown$", d$运行时长, ignore.case = TRUE)] <- "-"
     d$结束时间[!nzchar(d$结束时间) | grepl("^Unknown$", d$结束时间, ignore.case = TRUE)] <- "-"
-    d
+    localize_col_names(d)
   }, striped = TRUE, bordered = TRUE, na = "-")
-  output$jobs_table <- renderTable(jobs$jobs, striped = TRUE, bordered = TRUE)
+  # 本会话提交记录: 列名与"后端"取值都随界面语言 (v1.18)
+  output$jobs_table <- renderTable(localize_col_names(jobs$jobs), striped = TRUE, bordered = TRUE)
   # v1.14.3: 邮件停用常驻横幅 — 监控页在通知面板上方始终可见停用原因与配置方法
   # (启用时返回 NULL 不占位; 文案与启动控制台/提交校验同源, 均出自 mail_gate_info)
   output$mail_gate_banner <- renderUI({
@@ -1464,21 +1508,8 @@ server <- function(input, output, session) {
   })
   output$log_output <- renderText(log_text())
 
-  # ---------- 参数速查 ----------
-  output$doc_path_display <- renderText({
-    if (!is.null(cfg_get("param_ref"))) {
-      # PARAM_DOC 由 run_app() 写入; 未走 run_app 时回退 param_doc_path() (避免 sprintf(NULL) -> character(0) 空白)
-      pd <- cfg_get("PARAM_DOC")
-      if (!nz_str(pd)) pd <- param_doc_path()
-      tr_("来源: %s (共 %d 个参数)\n官方文档: https://github.com/vdemichev/DiaNN", pd, nrow(cfg_get("param_ref")))
-    } else tr_("未找到参数说明文档 — 请自行从 DIA-NN 官方仓库获取命令行参考, 存为工作目录下的 DIANN_param_reference.md (v1.13 起不再随包分发)")
-  })
-  output$param_ref <- renderUI({
-    if (is.null(cfg_get("param_ref"))) return(NULL)
-    tags$ul(lapply(seq_len(nrow(cfg_get("param_ref"))), function(i) {
-      tags$li(tags$strong(cfg_get("param_ref")$flag[i]), " — ", cfg_get("param_ref")$desc[i])
-    }))
-  })
+  # ---------- 参数速查 (v1.18: 页签已移除, 改为首页外链 DIA-NN 官方仓库) ----------
+  # param_doc_path()/parse_param_doc() 仍保留: AI 助手的参数文档上下文与 doctor() 复用。
 
   # ---------- 更新说明 ----------
   output$version_notes <- renderUI({
@@ -1517,14 +1548,17 @@ server <- function(input, output, session) {
   })
   output$sif_table <- renderTable({
     r <- sif_rows()
-    if (!nrow(r)) return(data.frame(提示 = tr_("未扫描到 sif 镜像"), stringsAsFactors = FALSE))
-    data.frame(版本 = ifelse(r$verified, sprintf("v%s", r$ver), tr_("未识别")),
-               sif路径 = r$path,
-               `大小(GB)` = round(r$size / 1024^3, 2),
-               修改日期 = format(as.POSIXct(r$mtime, origin = "1970-01-01", tz = "UTC"), "%Y-%m-%d"),
-               状态 = ifelse(r$verified, tr_("已识别"),
-                             ifelse(nzchar(r$probe_message), tr_("上次识别失败"), tr_("未识别"))),
-               stringsAsFactors = FALSE, check.names = FALSE)
+    if (!nrow(r)) {
+      return(localize_col_names(data.frame(提示 = tr_("未扫描到 sif 镜像"), stringsAsFactors = FALSE)))
+    }
+    localize_col_names(data.frame(
+      版本 = ifelse(r$verified, sprintf("v%s", r$ver), tr_("未识别")),
+      sif路径 = r$path,
+      `大小(GB)` = round(r$size / 1024^3, 2),
+      修改日期 = format(as.POSIXct(r$mtime, origin = "1970-01-01", tz = "UTC"), "%Y-%m-%d"),
+      状态 = ifelse(r$verified, tr_("已识别"),
+                    ifelse(nzchar(r$probe_message), tr_("上次识别失败"), tr_("未识别"))),
+      stringsAsFactors = FALSE, check.names = FALSE))
   }, striped = TRUE, bordered = TRUE)
   output$gui_changelog <- renderUI({
     tags$div(lapply(CHANGELOG, function(e) {

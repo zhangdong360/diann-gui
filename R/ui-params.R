@@ -39,9 +39,13 @@ num_input <- function(inputId, label, value = NA, min = NA, max = NA, step = NA,
       inputTag)
 }
 
+# 参数标签 (v1.18): 中文界面保留「中文 (English)」双语对照; 英文界面只显示英文参数名,
+# 不再混入中文 —— 英文界面里的参数名与 DIA-NN 官方手册一一对应, 便于查文档。
+p_label <- function(cn, en) if (identical(i18n_lang(), "zh")) paste0(cn, " (", en, ")") else en
+
 p_num <- function(id, cn, en, flag, value = NA, ph = NULL, min = 0, max = NULL, step = NULL, note = NULL) {
   tagList(
-    num_input(id, tr_(paste0(cn, " (", en, "):")), value = value, min = min,
+    num_input(id, paste0(p_label(cn, en), ":"), value = value, min = min,
               max = if (is.null(max)) NA_real_ else max,
               step = if (is.null(step)) NA_real_ else step,
               placeholder = if (is.null(ph)) NULL else tr_(ph)),
@@ -51,21 +55,22 @@ p_num <- function(id, cn, en, flag, value = NA, ph = NULL, min = 0, max = NULL, 
 
 p_txt <- function(id, cn, en, flag, value = "", ph = "", note = NULL, width = NULL) {
   tagList(
-    textInput(id, label = tr_(paste0(cn, " (", en, "):")), value = value,
+    textInput(id, label = paste0(p_label(cn, en), ":"), value = value,
               placeholder = if (nzchar(ph)) tr_(ph) else ph, width = width),
     param_hint(if (is.null(note)) flag else paste0(flag, "; ", tr_(note)))
   )
 }
 
 p_chk <- function(id, cn, en, flag, value = FALSE) {
-  checkboxInput(id, label = HTML(tr_("%s (%s) <span class='flag-hint'>%s</span>", cn, en, flag)),
-                value = value)
+  lab <- HTML(paste0(htmltools::htmlEscape(p_label(cn, en)),
+                     " <span class='flag-hint'>", htmltools::htmlEscape(flag), "</span>"))
+  checkboxInput(id, label = lab, value = value)
 }
 
 # Windows 风格最小-最大范围组: 一个标签 + [min] — [max] 两个输入框, 留空即用 DIA-NN 默认
 p_range <- function(cn, en, id_min, id_max, def_min, def_max, flag) {
   tags$div(class = "range-group",
-    tags$label(class = "range-label", tr_(paste0(cn, " (", en, ")"))),
+    tags$label(class = "range-label", p_label(cn, en)),
     tags$div(class = "range-row",
       num_input(id_min, label = NULL, value = NA, min = 0, placeholder = def_min, width = "44%"),
       tags$span(class = "range-dash", "—"),
@@ -251,7 +256,7 @@ param_tabs_ui <- function() {
                   textAreaInput("extra_args", tr_("其他参数 (Additional arguments, 原样追加到命令尾部, 空格分隔):"),
                                 height = "100px",
                                 placeholder = tr_("例如: --cfg /path/to/config.txt --min-fr 3 --loc-factor 40")),
-                  helpText(tr_("未在以上面板覆盖的参数均可在此填写; 完整参数说明见\"参数速查\"页。"))
+                  helpText(tr_("未在以上面板覆盖的参数均可在此填写; 完整参数说明见 DIA-NN 官方仓库 (https://github.com/vdemichev/DiaNN)。"))
                 )
   )
 }
