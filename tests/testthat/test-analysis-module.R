@@ -7,7 +7,6 @@
 #      selected / numericInput 的 value 服务端均为 NULL), 全部输入必须显式设置。
 
 mod_server <- function() getFromNamespace("mod_analysis_server", "diann.gui")
-server_only <- function() getFromNamespace("server_analysis_only", "diann.gui")
 
 an_mod_vol <- c(Data = tempdir())
 
@@ -139,17 +138,6 @@ test_that("虚拟工作流·仅 QC: 报告差异章节占位", {
     html <- paste(readLines(st$html, warn = FALSE), collapse = "\n")
     expect_match(html, "未执行差异分析模块", fixed = TRUE)
     on.exit(unlink(st$out_dir %||% st$dir, recursive = TRUE, force = TRUE), add = TRUE)
-  })
-})
-
-test_that("虚拟工作流·analysis_only 独立服务器: 模块在独立模式可用", {
-  skip_analysis_qc()
-  mat <- write_fixture_matrix(make_fixture_pg_matrix(seed = 9),
-                              file.path(tempdir(), "anmod_only.tsv"))
-  shiny::testServer(server_only(), {
-    session$setInputs(`analysis-matrix_path` = mat)   # 顶层 server: inputId 带模块前缀
-    # load_path 由按钮触发; 这里直接验证模块已注册且矩阵读取链路通
-    expect_false(is.null(session$input))
   })
 })
 

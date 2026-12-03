@@ -1,8 +1,8 @@
 # v1.17 首页 /「项目环境参数」页契约测试
 # 覆盖: 页签存在与顺序、首页零输入控件、环境卡状态四象限、导航目标表、
-#       文档链接编码、analysis_only 不渲染首页、英文渲染。
+#       文档链接编码、英文渲染。
 
-ui_html <- function(analysis_only = FALSE, lang = "zh") {
+ui_html <- function(lang = "zh") {
   old <- Sys.getenv("DIANN_GUI_LANG", unset = "")
   Sys.setenv(DIANN_GUI_LANG = lang)
   on.exit({
@@ -10,7 +10,7 @@ ui_html <- function(analysis_only = FALSE, lang = "zh") {
     diann.gui:::i18n_reset()
   }, add = TRUE)
   diann.gui:::i18n_reset()
-  as.character(diann.gui:::app_ui(analysis_only))
+  as.character(diann.gui:::app_ui())
 }
 
 html_between <- function(html, from, to) {
@@ -147,13 +147,6 @@ test_that("home_doc_url 对中文文件名 URLencode, 且指向仓库 docs/", {
 test_that("GUI_REPO_URL 与 DESCRIPTION 的 URL 一致 (防漂移)", {
   d <- read.dcf(system.file("DESCRIPTION", package = "diann.gui"))
   expect_equal(diann.gui:::GUI_REPO_URL, unname(d[1, "URL"]))
-})
-
-test_that("analysis_only 模式不渲染首页与环境页", {
-  h <- ui_html(analysis_only = TRUE)
-  expect_false(grepl("shiny-tab-home", h, fixed = TRUE))
-  expect_false(grepl("shiny-tab-env", h, fixed = TRUE))
-  expect_true(grepl("shiny-tab-downstream", h, fixed = TRUE))
 })
 
 test_that("英文模式下首页渲染英文文案", {

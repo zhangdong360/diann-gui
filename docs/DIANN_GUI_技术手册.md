@@ -757,9 +757,6 @@ analysis_report_<YYYYMMDD_HHMMSS>/
 `.plot-box` 设 max-height、不要给 img 加 aspect-ratio、base64 一律走
 `jsonlite::base64_enc(readBin(...))`。
 
-**独立启动**：`run_app(analysis_only = TRUE)` 只加载本页并跳过执行后端/
-apptainer/SIF 初始化（UI 与 server 均按 `analysis_only` 分支渲染）。
-
 ## 10. 常见问题与故障排查
 
 ### 10.1 作业显示 COMPLETED 但没有结果 / 疑似失败

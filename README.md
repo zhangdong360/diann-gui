@@ -122,8 +122,8 @@ and ID sequence in `~/diann_gui_local_jobs.rds` and `~/diann_gui_local_seq`
   correction) → 9 QC plots → limma differential analysis (single pairwise or
   global F-test + all pairwise contrasts) → GO/KEGG enrichment → a
   self-contained HTML report. Completed jobs can be carried over from the job
-  monitor page in one click; `run_app(analysis_only = TRUE)` starts the
-  analysis page alone on hosts without containers.
+  monitor page in one click (the standalone analysis-only mode was removed
+  in v1.17.1; the full UI is the only UI).
 - **Parameter reference** — an in-app searchable DIA-NN flag reference.
 
 ## Architecture
@@ -414,12 +414,6 @@ report.
 box — pick a completed job, the GUI discovers protein matrices in its output
 directory (pg_matrix first), and one click carries the path into the analysis
 page. Raw data → DIA-NN → matrix → statistics → report, all in the browser.
-
-**Standalone mode** (hosts without Slurm/apptainer):
-
-```r
-diann.gui::run_app(analysis_only = TRUE)
-```
 
 **Dependencies**: all analysis dependencies are optional (Suggests +
 runtime checks). QC layer (ggplot2/ggrepel/gridExtra/pheatmap/scales/svglite)

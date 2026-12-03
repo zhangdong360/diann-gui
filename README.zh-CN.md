@@ -94,7 +94,7 @@ watcher 的 pid/日志，以及 `~/.diann_gui/` 下的 apptainer 探测缓存。
   样本中位数归一化、可选 ComBat 去批次）→ 9 张 QC 图 → limma 差异分析
   （2 组单对比；≥3 组自动全局 F 检验 + 全部两两对比）→ GO/KEGG 富集 → 一键生成
   自包含 HTML 报告。任务队列页可把已完成作业的矩阵一键带入；也可用
-  `run_app(analysis_only = TRUE)` 在无容器环境单独启动分析页。
+  （v1.17.1 起取消独立启动模式，完整界面为唯一界面）
 - **参数速查** —— 应用内可搜索的 DIA-NN 旗标参考手册。
 
 ## 架构
@@ -351,12 +351,6 @@ Linux，且和 Slurm 模式一样仍然需要 Apptainer/Singularity 与 `.sif` �
 **与运行管理页的闭环**：任务队列页的「结果分析入口」从提交记录里选定已完成
 作业，自动发现其输出目录内的蛋白矩阵（`pg_matrix` 优先），点「进入下游分析」
 即带入路径——raw → DIA-NN → 矩阵 → 统计 → 报告全程不出浏览器。
-
-**独立启动模式**（无 Slurm/apptainer 的机器）：
-
-```r
-diann.gui::run_app(analysis_only = TRUE)
-```
 
 **依赖**：结果分析的全部依赖为可选（Suggests + 运行时检查）。QC 层
 （ggplot2/ggrepel/gridExtra/pheatmap/scales/svglite）与差异层（limma/openxlsx）

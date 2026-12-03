@@ -2065,10 +2065,6 @@
       "en": "Next: edit the file as needed (SIF_DIRS / APPTAINER_PATHS / DATA_HOME / EXEC_BACKEND), then run diann.gui::run_app()"
     },
     {
-      "zh": "DIA-NN GUI %s — 结果分析模式 (仅下游分析; 不含 DIA-NN 运行管理)",
-      "en": "DIA-NN GUI %s — downstream analysis mode (downstream analysis only; no DIA-NN run management)"
-    },
-    {
       "zh": "DIA-NN GUI %s — 运行身份: %s (作业将以该身份执行)",
       "en": "DIA-NN GUI %s — running as %s (jobs will run under this identity)"
     },

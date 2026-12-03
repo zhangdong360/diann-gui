@@ -113,7 +113,7 @@ user_config_write_lang <- function(lang) {
   invisible(file)
 }
 
-# 语言切换的 server 端观察者 (完整模式与 analysis_only 模式共用):
+# 语言切换的 server 端观察者 (各页共用):
 # 选了不同语言 → 写回用户配置 + 发 diann_gui_reload 消息 (ui.R 注册的 JS
 # handler 收到后 location.reload(), 新会话按新语言重建 UI)。
 lang_switch_server <- function(input, session) {
