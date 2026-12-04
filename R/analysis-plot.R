@@ -16,11 +16,11 @@
 # ============================================================
 
 # 上/下调配色
-PAL_UPDN <- c("Up" = "#D9534F", "Down" = "#3B6FB5", "NS" = "#B0B0B0")
+PAL_UPDN <- c("Up" = "#C0392B", "Down" = "#2E7D57", "NS" = "#B7C2CE")
 
 # 分组配色 (超出固定色板时按 hcl 扩展)
 get_group_colors <- function(n) {
-  base <- c("#3B6FB5", "#D9534F", "#4DAF4A", "#FF7F0E", "#9467BD", "#17BECF",
+  base <- c("#1F6FB2", "#C77C2B", "#3E8E7E", "#7B5EA7", "#B0555C", "#7A8B99",
             "#8C564B", "#E377C2", "#BCBD22", "#7F7F7F",
             "#AEC7E8", "#FF9896", "#98DF8A", "#C5B0D5", "#FFBB78")
   if (n <= length(base)) return(base[seq_len(n)])
@@ -31,18 +31,21 @@ get_group_colors <- function(n) {
 .an_theme_cache <- new.env(parent = emptyenv())
 theme_proteo <- function() {
   if (!is.null(.an_theme_cache$th)) return(.an_theme_cache$th)
-  th <- ggplot2::theme_bw(base_size = 13, base_family = "sans") +
-    ggplot2::theme(plot.title    = ggplot2::element_text(face = "bold", size = 15, hjust = 0.5,
-                                                         margin = ggplot2::margin(b = 8)),
-                   plot.subtitle = ggplot2::element_text(size = 11, hjust = 0.5, colour = "grey30"),
-                   axis.title    = ggplot2::element_text(size = 12.5),
-                   axis.text     = ggplot2::element_text(size = 11, colour = "grey20"),
-                   legend.title  = ggplot2::element_text(size = 11, face = "bold"),
-                   legend.text   = ggplot2::element_text(size = 10.5),
+  # v1.19: 与 Web 端设计令牌一致 (浅网格 / 左侧标题 / 品牌色文字)
+  th <- ggplot2::theme_bw(base_size = 11.5, base_family = "sans") +
+    ggplot2::theme(plot.title    = ggplot2::element_text(face = "bold", size = 12.5, hjust = 0,
+                                                         colour = "#1F2D3D",
+                                                         margin = ggplot2::margin(b = 6)),
+                   plot.subtitle = ggplot2::element_text(size = 10.5, hjust = 0, colour = "#5F7080"),
+                   axis.title    = ggplot2::element_text(size = 11, colour = "#41525F"),
+                   axis.text     = ggplot2::element_text(size = 10, colour = "#5F7080"),
+                   legend.title  = ggplot2::element_text(size = 10.5, face = "bold", colour = "#41525F"),
+                   legend.text   = ggplot2::element_text(size = 10, colour = "#5F7080"),
                    panel.grid.minor = ggplot2::element_blank(),
-                   panel.border = ggplot2::element_rect(colour = "grey40", fill = NA, linewidth = 0.8),
-                   strip.background = ggplot2::element_rect(fill = "grey92", colour = "grey60"),
-                   strip.text = ggplot2::element_text(face = "bold", size = 11.5))
+                   panel.grid.major = ggplot2::element_line(colour = "#EDF1F6", linewidth = 0.4),
+                   panel.border = ggplot2::element_rect(colour = "#D5DDE8", fill = NA, linewidth = 0.6),
+                   strip.background = ggplot2::element_rect(fill = "#F4F7FB", colour = "#D5DDE8"),
+                   strip.text = ggplot2::element_text(face = "bold", size = 10.5, colour = "#41525F"))
   .an_theme_cache$th <- th
   th
 }

@@ -91,13 +91,17 @@ ui <- dashboardPage(
     if (is_local) tags$span(class = "label label-success", tr_("本地单机"))
     else tags$span(class = "label label-primary", tr_("Slurm 集群")))),
   dashboardSidebar({
+    # v1.19: 侧边栏按任务流分组 (tabName/data-value 不变; 仅「项目环境参数」移入配置组)
     an_menu_items <- list(
+      tags$li(class = "header", tags$span(tr_("工作台"))),
       menuItem(tr_("首页"), tabName = "home", icon = icon("house")),
-      menuItem(tr_("项目环境参数"), tabName = "env", icon = icon("sliders")),
       menuItem(tr_("提交分析"), tabName = "analysis", icon = icon("play-circle")),
       menuItem(tr_("任务队列"), tabName = "monitor", icon = icon("list-ul")),
+      tags$li(class = "header", tags$span(tr_("分析与审阅"))),
       menuItem(tr_("结果分析"), tabName = "downstream", icon = icon("chart-column")),
       menuItem(tr_("AI 助手"), tabName = "assistant", icon = icon("robot")),
+      tags$li(class = "header", tags$span(tr_("配置与帮助"))),
+      menuItem(tr_("项目环境参数"), tabName = "env", icon = icon("sliders")),
       menuItem(tr_("更新说明"), tabName = "changelog", icon = icon("history")))
     # id 供 updateTabItems 服务端切页 (结果分析入口联动)
     sidebarMenu(id = "tabs", .list = an_menu_items)
@@ -180,12 +184,14 @@ ui <- dashboardPage(
       # ==================== 提交分析 ====================
       tabItem(tabName = "analysis",
         fluidRow(
-          column(12, div(id = "backend_banner", class = if (is_local) "alert alert-success" else "alert alert-info",
-            style = "margin: 0 0 10px 0; padding: 8px 12px;",
-            HTML(if (is_local) tr_(
+          column(12, app_banner(
+            id = "backend_banner",
+            kind = if (is_local) "success" else "info",
+            icon = if (is_local) "desktop" else "server",
+            text = if (is_local) tr_(
               "<b>当前执行后端：本地单机（无 Slurm）</b> — 作业在本 GUI 所在主机直接运行；关闭浏览器不影响作业；日志为 <code>local-&lt;作业ID&gt;.out/.err</code>；并发上限见 LOCAL_MAX_JOBS。")
             else tr_(
-              "<b>当前执行后端：Slurm 集群</b> — 作业提交到队列，需排队；日志为 <code>slurm-&lt;作业ID&gt;.out/.err</code>；进度在「任务队列」页查看。"))))
+              "<b>当前执行后端：Slurm 集群</b> — 作业提交到队列，需排队；日志为 <code>slurm-&lt;作业ID&gt;.out/.err</code>；进度在「任务队列」页查看。")))
         ),
         fluidRow(
           column(12, uiOutput("env_chip_analysis"))
@@ -347,13 +353,15 @@ ui <- dashboardPage(
       # ==================== 任务队列 ====================
       tabItem(tabName = "monitor",
         fluidRow(
-          column(12, div(id = "backend_banner_monitor",
-                         class = if (is_local) "alert alert-success" else "alert alert-info",
-                         style = "margin: 0 0 10px 0; padding: 8px 12px;",
-                         HTML(if (is_local) tr_(
-                           "<b>当前执行后端：本地单机（无 Slurm）</b> — 本地作业状态来自本机状态文件，无 Slurm 记账；日志为 <code>local-&lt;作业ID&gt;.out</code>。")
-                         else tr_(
-                           "<b>当前执行后端：Slurm 集群</b> — 队列/记账数据来自 squeue/sacct；日志为 <code>slurm-&lt;作业ID&gt;.out</code>。"))),
+          column(12,
+                 app_banner(
+                   id = "backend_banner_monitor",
+                   kind = if (is_local) "success" else "info",
+                   icon = if (is_local) "desktop" else "list-ul",
+                   text = if (is_local) tr_(
+                     "<b>当前执行后端：本地单机（无 Slurm）</b> — 本地作业状态来自本机状态文件，无 Slurm 记账；日志为 <code>local-&lt;作业ID&gt;.out</code>。")
+                   else tr_(
+                     "<b>当前执行后端：Slurm 集群</b> — 队列/记账数据来自 squeue/sacct；日志为 <code>slurm-&lt;作业ID&gt;.out</code>。")),
                  uiOutput("local_state_note"))
         ),
         if (!is_local) {
@@ -457,7 +465,7 @@ ui <- dashboardPage(
         )
       )
     )
-    tagList(tags$head(PARAM_CSS_TAG), LANG_CSS_TAG, HOME_CSS_TAG, HOME_JS_TAG, LANG_JS_TAG,
+    tagList(tags$head(PARAM_CSS_TAG, HOME_CSS_TAG, LANG_CSS_TAG, THEME_CSS_TAG), HOME_JS_TAG, LANG_JS_TAG,
             do.call(tabItems, an_tab_items[!vapply(an_tab_items, is.null, logical(1))]),
             # v1.15 语言切换: server 写完配置后发此消息, 浏览器整页重载,
             # 新会话的 app_ui 按新 LANG 重建 (语言在会话期间不热切换)。

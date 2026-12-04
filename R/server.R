@@ -254,18 +254,18 @@ server <- function(input, output, session) {
     r <- sif_rows()
     hit <- which(r$path == p)
     if (length(hit) && isTRUE(r$verified[hit[1]])) {
-      tags$div(style = "color:#00a65a;font-weight:600;",
+      tags$div(class = "text-ok text-strong",
                tr_("版本: v%s (已识别, 缓存)", r$ver[hit[1]]))
     } else if (length(hit) && nzchar(r$probe_message[hit[1]])) {
-      tags$div(style = "color:#dd4b39;",
+      tags$div(class = "text-danger",
                tr_("版本未识别 — 上次失败: %s (点「识别版本并深度验证」重试)",
                        substr(r$probe_message[hit[1]], 1, 120)))
     } else {
       v <- sif_version_of(p)
       if (nzchar(v)) {
-        tags$div(style = "color:#00a65a;font-weight:600;", tr_("版本: v%s (已识别, 缓存)", v))
+        tags$div(class = "text-ok text-strong", tr_("版本: v%s (已识别, 缓存)", v))
       } else {
-        tags$div(style = "color:#e08e0b;",
+        tags$div(class = "text-warn",
                  tr_("版本未识别 — 选中后自动尝试; 也可点「识别版本并深度验证」"))
       }
     }
@@ -395,12 +395,12 @@ server <- function(input, output, session) {
     info <- apptainer_info()
     if (is.null(info)) return(NULL)
     no_sif <- isTRUE(info$ok) && identical(info$sif_ok, FALSE)
-    col <- if (no_sif) "#f39c12" else if (isTRUE(info$ok)) "#00a65a" else "#dd4b39"
+    cls <- if (no_sif) "text-warn" else if (isTRUE(info$ok)) "text-ok" else "text-danger"
     icon <- if (no_sif) "⚠" else if (isTRUE(info$ok)) "✓" else "✗"
     txt <- if (no_sif && nzchar(info$sif_note %||% "")) {
       sprintf("%s — %s", info$message, info$sif_note)
     } else info$message
-    tags$div(style = sprintf("color:%s;font-size:13px;margin-top:4px;", col),
+    tags$div(class = cls, style = "font-size:13px;margin-top:4px;",
              HTML(sprintf("<b>%s</b> %s", icon, htmltools::htmlEscape(txt))))
   })
 
@@ -429,15 +429,15 @@ server <- function(input, output, session) {
     mod <- cfg_get("APPTAINER_MODULE") %||% NULL
     esc <- htmltools::htmlEscape
     fmt_line <- function(ok, txt, warn = FALSE) {
-      col <- if (warn) "#f39c12" else if (ok) "#00a65a" else "#dd4b39"
+      cls <- if (warn) "text-warn" else if (ok) "text-ok" else "text-danger"
       icon <- if (warn) "⚠ " else if (ok) "✓ " else "✗ "
-      tags$div(style = "margin-bottom:2px;",
-               tags$span(style = sprintf("color:%s;font-weight:bold;", col), icon),
+      tags$div(class = "status-line",
+               tags$span(class = paste(cls, "text-strong"), icon),
                txt)
     }
     cur <- effective_apptainer()
     tagList(
-      tags$div(style = "color:#666;font-size:12px;margin-bottom:4px;",
+      tags$div(class = "text-muted-2", style = "font-size:12px;margin-bottom:4px;",
                HTML(sprintf(tr_("运行身份: <b>%s</b> · 配置: %s"), esc(user),
                             esc(if (nzchar(cfg_get("CONFIG_FILE") %||% "")) cfg_get("CONFIG_FILE") else tr_("(内置默认)"))))),
       if (nrow(cands)) {
@@ -447,7 +447,7 @@ server <- function(input, output, session) {
           # 能跑 --version 但读不了 SIF 的旧版本 (singularity 2.x): 黄灯 + 明确版本要求
           no_sif <- ok && identical(cands$sif_ok[i], FALSE)
           note <- if (no_sif) {
-            tr_(" <b style='color:#dd4b39'>⚠ 不支持 SIF</b> <small>需 %s</small>",
+            tr_(" <b class='text-danger'>⚠ 不支持 SIF</b> <small>需 %s</small>",
                     esc(sif_min_version_text()))
           } else ""
           fmt_line(ok, HTML(sprintf("%s <b>%s</b> <small>(%s)</small>%s%s<br><code style='word-break:break-all'>%s</code>",
@@ -466,7 +466,7 @@ server <- function(input, output, session) {
         tr_("module 回退 <code>%s</code> %s<small>%s</small>"), esc(cfg_get("APPTAINER_MODULE_FALLBACK")),
         if (isTRUE(mod$ok)) tr_("可用 ") else tr_("不可用 "),
         if (isTRUE(mod$ok) && nzchar(mod$path)) sprintf("(%s)", esc(mod$path)) else ""))),
-      tags$div(style = "color:#777;font-size:12px;margin-top:4px;",
+      tags$div(class = "text-muted-2", style = "font-size:12px;margin-top:4px;",
                tr_("状态目录: %s", esc(dirname(cfg_get("NOTIFY_STATE")))))
     )
   })
@@ -479,10 +479,10 @@ server <- function(input, output, session) {
     sif <- effective_sif()
     rows <- list()
     add_row <- function(kind, text) {
-      col <- switch(kind, ok = "#00a65a", bad = "#dd4b39", warn = "#f39c12", info = "#3c8dbc")
+      cls <- switch(kind, ok = "text-ok", bad = "text-danger", warn = "text-warn", info = "text-info-2")
       icon <- switch(kind, ok = "✓", bad = "✗", warn = "⚠", info = "ℹ")
       rows[[length(rows) + 1]] <<- tags$div(
-        style = sprintf("color:%s;margin:1px 0;", col),
+        class = cls, style = "margin:1px 0;",
         HTML(sprintf("<b>%s</b> %s", icon, htmltools::htmlEscape(text))))
     }
     if (!nz_str(sif)) { add_row("bad", tr_("未选择镜像")); return(rows) }
@@ -948,9 +948,9 @@ server <- function(input, output, session) {
     v <- validation_msgs()
     tags$div(
       if (length(v$block)) tags$p(class = "msg-err", HTML(paste(v$block, collapse = "<br>"))),
-      if (length(v$warn)) tags$p(style = "color:#b8860b;", HTML(paste(v$warn, collapse = "<br>"))),
-      if (length(v$info)) tags$p(style = "color:#5a7ca6;", HTML(paste(v$info, collapse = "<br>"))),
-      if (!length(v$block) && !length(v$warn) && !length(v$info)) tags$p(style = "color:#27ae60;", tr_("✔ 校验通过, 可提交"))
+      if (length(v$warn)) tags$p(class = "text-warn", HTML(paste(v$warn, collapse = "<br>"))),
+      if (length(v$info)) tags$p(class = "text-info-2", HTML(paste(v$info, collapse = "<br>"))),
+      if (!length(v$block) && !length(v$warn) && !length(v$info)) tags$p(class = "text-ok", tr_("✔ 校验通过, 可提交"))
     )
   })
 
@@ -1520,7 +1520,7 @@ server <- function(input, output, session) {
     tested <- names(DIANN_VERSION_NOTES)
     n_tested <- sum(r$ver %in% tested, na.rm = TRUE)
     tags$div(
-      tags$p(style = "color:#27ae60;",
+      tags$p(class = "text-ok",
              tr_("✔ 共 %d 个镜像, 已识别 %d 个 (其中 %d 个在 GUI 三种模式实测通过: RAW→DIA 转换 / 直接搜库+MBR+污染物扣除 / FASTA 生成预测库); 其余已识别版本尚无实测记录, 升级生产数据前建议先跑小样本回归。",
                  nrow(r), n_ok, n_tested)),
       tags$ul(lapply(seq_len(nrow(r)), function(i) {
@@ -1540,7 +1540,7 @@ server <- function(input, output, session) {
       tags$div(
         h5(tags$strong(sprintf("DIA-NN %s", e$ver)),
            tags$small(sprintf("  (%s · %s)", e$date, e$channel))),
-        if (length(e$notes)) tags$ul(style = "color:#8a6d3b; margin-top:2px;",
+        if (length(e$notes)) tags$ul(class = "text-warn", style = "margin-top:2px;",
                                      lapply(e$notes, tags$li)),
         tags$ul(lapply(e$items, tags$li))
       )

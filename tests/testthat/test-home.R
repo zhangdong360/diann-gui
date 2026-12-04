@@ -23,9 +23,10 @@ html_between <- function(html, from, to) {
 
 test_that("首页与环境页存在, 顺序为 首页 -> 环境 -> 提交分析", {
   h <- ui_html()
-  i_home <- regexpr("shiny-tab-home", h, fixed = TRUE)
-  i_env <- regexpr("shiny-tab-env", h, fixed = TRUE)
-  i_ana <- regexpr("shiny-tab-analysis", h, fixed = TRUE)
+  # v1.19 侧边栏分组后 href 顺序变化: 必须用 id= 定位 tab-pane
+  i_home <- regexpr('id="shiny-tab-home"', h, fixed = TRUE)
+  i_env <- regexpr('id="shiny-tab-env"', h, fixed = TRUE)
+  i_ana <- regexpr('id="shiny-tab-analysis"', h, fixed = TRUE)
   expect_true(i_home > 0 && i_env > i_home && i_ana > i_env)
   expect_true(grepl('data-value="home"', h, fixed = TRUE))
   expect_true(grepl('data-value="env"', h, fixed = TRUE))

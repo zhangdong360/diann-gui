@@ -7,25 +7,33 @@ mod_agent_ui <- function(id) {
   ns <- NS(id)
   tagList(
     fluidRow(
-      box(title = tr_("AI 辅助审阅"), status = "primary", solidHeader = TRUE, width = 12,
-        fluidRow(
-          column(5, radioButtons(ns("ctx"), tr_("审阅对象"),
-                                 choices = stats::setNames(c("draft", "job"),
-                                                           c(tr_("当前参数表单"), tr_("历史作业"))),
-                                 inline = TRUE)),
-          column(7, conditionalPanel(
+      column(7,
+        box(title = tr_("审阅设置"), status = "primary", solidHeader = TRUE, width = 12,
+          radioButtons(ns("ctx"), tr_("审阅对象"),
+                       choices = stats::setNames(c("draft", "job"),
+                                                 c(tr_("当前参数表单"), tr_("历史作业"))),
+                       inline = TRUE),
+          conditionalPanel(
             condition = sprintf("input['%s'] == 'job'", ns("ctx")),
-            uiOutput(ns("job_pick"))))
-        ),
-        textAreaInput(ns("question"), tr_("补充问题 (可选)"), height = "60px",
-                      placeholder = tr_("例如: 这组参数适合 Astral 数据吗? 蛋白组数偏低可能是什么原因?")),
-        div(
-          actionButton(ns("run_review"), tr_("开始审阅"), icon = icon("robot"), class = "btn-primary"),
-          actionButton(ns("settings"), tr_("模型设置"), icon = icon("gear")),
-          actionButton(ns("cancel"), tr_("取消"), icon = icon("stop"))
-        ),
-        hr(),
-        uiOutput(ns("status")),
+            uiOutput(ns("job_pick"))),
+          textAreaInput(ns("question"), tr_("补充问题 (可选)"), height = "60px",
+                        placeholder = tr_("例如: 这组参数适合 Astral 数据吗? 蛋白组数偏低可能是什么原因?")),
+          div(
+            actionButton(ns("run_review"), tr_("开始审阅"), icon = icon("robot"), class = "btn-primary"),
+            actionButton(ns("settings"), tr_("模型设置"), icon = icon("gear")),
+            actionButton(ns("cancel"), tr_("取消"), icon = icon("stop"))
+          )
+        )
+      ),
+      column(5,
+        box(title = tr_("模型与状态"), status = "info", solidHeader = TRUE, width = 12,
+          uiOutput(ns("status")),
+          helpText(tr_("模型设置保存在 ~/.diann_gui/ai_config.json; 审阅只读, 不会回写参数。"))
+        )
+      )
+    ),
+    fluidRow(
+      box(title = tr_("审阅结果"), status = "primary", solidHeader = TRUE, width = 12,
         uiOutput(ns("messages"))
       )
     )
@@ -52,40 +60,54 @@ mod_agent_server <- function(id, params) {
 
     output$status <- renderUI({
       if (isTRUE(busy())) {
-        return(div(class = "alert alert-warning", tr_("审阅中… 可点「取消」终止。")))
+        return(app_banner(kind = "warn", icon = "spinner", text = tr_("审阅中… 可点「取消」终止。")))
       }
       cfgv <- cfg()
       if (!nzchar(cfgv$base_url)) {
-        return(div(class = "alert alert-info",
-                   tr_("尚未配置模型: 点「模型设置」填写 base_url / model / key。")))
+        return(app_banner(kind = "info", icon = "circle-info",
+                          text = tr_("尚未配置模型: 点「模型设置」填写 base_url / model / key。")))
       }
-      div(class = "alert alert-success",
-          sprintf(tr_("模型: %s @ %s | 超时 %ss"),
-                  cfgv$model, agent_base_url_host(cfgv$base_url), cfgv$timeout_s))
+      tags$div(class = "model-chip",
+               status_pill(tr_("已连接"), "ok"),
+               tags$span(class = "model-chip-name", cfgv$model),
+               tags$span(class = "model-chip-meta",
+                         sprintf("@ %s · %ss", agent_base_url_host(cfgv$base_url), cfgv$timeout_s)))
     })
 
     sev_class <- function(s) switch(s, blocker = "danger", warning = "warning", "info")
 
     output$messages <- renderUI({
       lg <- log_msgs()
-      if (!length(lg)) return(helpText(tr_("尚无审阅结果。")))
+      if (!length(lg)) {
+        return(div(class = "empty-state",
+                   tags$span(class = "empty-icon", shiny::icon("robot")),
+                   div(tr_("尚无审阅结果。")),
+                   div(class = "an-hint", tr_("选择审阅对象后点击「开始审阅」。"))))
+      }
       tags$div(lapply(lg, function(m) {
         if (identical(m$role, "user")) {
-          return(div(class = "alert alert-info", tags$b(tr_("问题: ")), m$text))
+          return(div(class = "chat-row chat-user",
+                     div(class = "chat-bubble", tags$b(tr_("问题: ")), m$text)))
         }
         if (!is.null(m$error)) {
-          return(div(class = "alert alert-danger", m$error))
+          return(div(class = "chat-row chat-assistant",
+                     div(class = "review-card",
+                         tags$h4(tr_("审阅失败")),
+                         div(class = "review-meta", m$error))))
         }
         rv <- m$review
-        div(class = "alert alert-success",
-            tags$strong(rv$summary), tags$br(),
-            tags$small(sprintf(tr_("模型: %s | 用时: %.1fs | 规则版本: %s | confidence: %s"),
-                               rv$model, (rv$elapsed_ms %||% 0) / 1000,
-                               rv$rules_version, rv$confidence %||% "medium")),
-            tags$ul(lapply(rv$findings, function(f) tags$li(
-              tags$span(class = paste0("label label-", sev_class(f$severity)), f$severity),
-              " ", tags$b(f$field), " — ", f$message))),
-            if (!is.null(m$file)) tags$small(sprintf(tr_("已存档: %s"), m$file)))
+        kk <- function(s) switch(s, blocker = "danger", warning = "warn", "info")
+        div(class = "chat-row chat-assistant",
+            div(class = "review-card",
+                tags$h4(rv$summary),
+                div(class = "review-meta",
+                    sprintf(tr_("模型: %s | 用时: %.1fs | 规则版本: %s | confidence: %s"),
+                            rv$model, (rv$elapsed_ms %||% 0) / 1000,
+                            rv$rules_version, rv$confidence %||% "medium")),
+                tags$ul(lapply(rv$findings, function(f) tags$li(
+                  status_pill(f$severity, kk(f$severity)),
+                  tags$span(tags$b(f$field), " — ", f$message)))),
+                if (!is.null(m$file)) div(class = "review-file", sprintf(tr_("已存档: %s"), m$file))))
       }))
     })
 

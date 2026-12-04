@@ -5427,6 +5427,50 @@
     {
       "zh": "界面语言: 点「中文」或「EN」直接切换 (切换后页面自动刷新一次)",
       "en": "UI language: click 中文 or EN to switch (the page reloads once)"
+    },
+    {
+      "zh": "工作台",
+      "en": "Workspace"
+    },
+    {
+      "zh": "分析与审阅",
+      "en": "Analysis & review"
+    },
+    {
+      "zh": "配置与帮助",
+      "en": "Configuration & help"
+    },
+    {
+      "zh": "已连接",
+      "en": "Connected"
+    },
+    {
+      "zh": "审阅失败",
+      "en": "Review failed"
+    },
+    {
+      "zh": "选择审阅对象后点击「开始审阅」。",
+      "en": "Choose a review target, then click Start review."
+    },
+    {
+      "zh": "审阅设置",
+      "en": "Review settings"
+    },
+    {
+      "zh": "模型与状态",
+      "en": "Model & status"
+    },
+    {
+      "zh": "审阅结果",
+      "en": "Review result"
+    },
+    {
+      "zh": "模型设置保存在 ~/.diann_gui/ai_config.json; 审阅只读, 不会回写参数。",
+      "en": "Model settings are stored in ~/.diann_gui/ai_config.json; reviews are read-only and never write parameters back."
+    },
+    {
+      "zh": " <b class='text-danger'>⚠ 不支持 SIF<\/b> <small>需 %s<\/small>",
+      "en": " <b class='text-danger'>⚠ SIF not supported<\/b> <small>requires %s<\/small>"
     }
   ]
 }
