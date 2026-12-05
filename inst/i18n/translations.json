@@ -5471,6 +5471,98 @@
     {
       "zh": " <b class='text-danger'>⚠ 不支持 SIF<\/b> <small>需 %s<\/small>",
       "en": " <b class='text-danger'>⚠ SIF not supported<\/b> <small>requires %s<\/small>"
+    },
+    {
+      "zh": "下游分析报告",
+      "en": "Downstream analysis report"
+    },
+    {
+      "zh": "选择报告生成目录",
+      "en": "Choose the report directory"
+    },
+    {
+      "zh": "报告生成目录 (可填报告根目录, 自动选最近一次):",
+      "en": "Report directory (a report root is fine; the latest report is used):"
+    },
+    {
+      "zh": "目录不存在或为空。",
+      "en": "The directory does not exist or is empty."
+    },
+    {
+      "zh": "该目录下没有 analysis_report_* 报告。",
+      "en": "No analysis_report_* report was found under this directory."
+    },
+    {
+      "zh": "该目录不是分析报告目录（缺少 report.html / analysis_params.json）。",
+      "en": "This directory is not an analysis report (missing report.html / analysis_params.json)."
+    },
+    {
+      "zh": "目录不可读（权限不足）。",
+      "en": "The directory is not readable (permission denied)."
+    },
+    {
+      "zh": "无法读取该报告的结构化结果。",
+      "en": "The structured results of this report could not be read."
+    },
+    {
+      "zh": "报告目录不可用。",
+      "en": "The report directory is not usable."
+    },
+    {
+      "zh": "填写或浏览报告生成目录；留空不会发起请求。",
+      "en": "Enter or browse to a report directory; an empty value sends no request."
+    },
+    {
+      "zh": "已定位报告: %s",
+      "en": "Report located: %s"
+    },
+    {
+      "zh": "选择报告 (按时间, 默认最新):",
+      "en": "Select a report (by time, latest by default):"
+    },
+    {
+      "zh": "开始解读",
+      "en": "Start interpretation"
+    },
+    {
+      "zh": "例如: 重点解读差异蛋白与富集结果? 这组数据能下什么结论?",
+      "en": "e.g., focus on differential proteins and enrichment; what conclusions can this dataset support?"
+    },
+    {
+      "zh": "解读中… 可点「取消」终止。",
+      "en": "Interpreting… click Cancel to stop."
+    },
+    {
+      "zh": "报告生成时间: %s",
+      "en": "Report generated at: %s"
+    },
+    {
+      "zh": "下一步建议",
+      "en": "Next steps"
+    },
+    {
+      "zh": "AI 生成，需人工复核。",
+      "en": "AI-generated; human review required."
+    },
+    {
+      "zh": "选择「下游分析报告」并填写报告目录后点击「开始解读」。",
+      "en": "Choose \"Downstream analysis report\", enter a report directory, then click Start interpretation."
+    },
+    {
+      "zh": "尚无结果。",
+      "en": "No results yet."
+    },
+    {
+      "zh": "正在读取报告结果…",
+      "en": "Reading report results…"
+    },
+    {
+      "zh": "解读报告 %s",
+      "en": "Interpreting report %s"
+    },
+    {
+      "zh": "AI 解读",
+      "en": "AI interpret"
     }
   ]
 }

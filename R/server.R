@@ -1571,10 +1571,17 @@ server <- function(input, output, session) {
 
   # ---- v1.14 结果分析模块 (完整模式同样注册; 任务队列页可一键带入矩阵) ----
   analysis_req <- reactiveVal(NULL)
-  mod_analysis_server("analysis", volumes = volumes, matrix_req = analysis_req)
+  # v1.20: 报告结果卡「AI 解读」-> 切到 AI 页并预填报告目录
+  report_prefill <- reactiveVal(NULL)
+  mod_analysis_server("analysis", volumes = volumes, matrix_req = analysis_req,
+                      on_interpret = function(dir) {
+                        report_prefill(dir)
+                        updateTabItems(session, "tabs", selected = "assistant")
+                      })
 
-  # ---- v1.16 AI 辅助审阅: 页签 + 提交页入口 ----
-  mod_agent_server("agent", params = params_ready)
+  # ---- v1.16 AI 辅助审阅: 页签 + 提交页入口 (v1.20 增加报告解读) ----
+  mod_agent_server("agent", params = params_ready, volumes = volumes,
+                   report_prefill = report_prefill)
   observeEvent(input$ai_check_params, {
     updateTabItems(session, "tabs", selected = "assistant")
   })

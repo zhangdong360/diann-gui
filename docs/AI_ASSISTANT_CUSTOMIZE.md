@@ -54,6 +54,29 @@ inst/agent/prompts/system.zh.md：角色、证据规则、输出 JSON schema、�
 - 在 tests/testthat/test-agent-checks.R 加「留空 / 合法 / 非法」用例；
 - 重新安装。
 
+### 3.6 报告解读（下游分析，v1.20）
+
+入口：「AI 助手」页签 → 审阅对象选「下游分析报告」→ 填/浏览报告生成目录 → 「开始解读」。
+也支持在「结果分析 → ⑥ 生成报告」结果卡点「AI 解读」，跳转 AI 页并预填目录。
+
+一次解读的数据流：
+1. `agent_report_resolve()` 定位报告目录（可直接给 analysis_report_*，也可给根目录取最近一次）；
+2. `agent_report_read()` 优先读 `analysis_digest.json`（report_build 落盘，zip 携带），
+   否则降级解析 `_results/*.csv` 与 `08_summary_report.md`（输出目录行已剔除、路径已脱敏）；
+3. `agent_checks_downstream()` 跑 D01-D06 确定性观察规则（蛋白数/缺失率/显著占比/小样本组等）；
+4. `agent_snapshot_report()` + `agent_report_digest_text()` 组装上下文（scenario=`interpret`，
+   预算 system 16000 / snapshot 5000 / extra 16000 / user 27000；参数审阅预算不变）；
+5. `agent_interpret_finalize()` 校验 `diann.gui/interpretation/1` 并用 `review_id` 归档到
+   `<报告目录>/ai_review/`（不可写时回退 `~/.diann_gui/ai_reviews`）。
+
+降级链（旧报告/解包报告）：
+
+    analysis_digest.json  ->  _results/*.csv + 08_summary_report.md  ->  仅参数 + md
+
+缺失项写入 digest 的 `unavailable`，卡片与上下文都会明示；D 规则在字段缺失时跳过，不误报。
+新增文件：`R/agent-report.R`（定位/解析/快照/文本）、`inst/agent/prompts/system.interpret.zh.md`。
+调整 `report_build()` 会额外写 `analysis_digest.json`（失败只 warning，不影响报告）。
+
 ## 4. 调整输出
 
 - 输出 JSON 的字段由 system.zh.md 里的 schema 规定；
@@ -98,7 +121,9 @@ inst/agent/prompts/system.zh.md：角色、证据规则、输出 JSON schema、�
     R/agent-http.R        OpenAI 兼容 HTTP（同步）
     R/agent-async.R       后台 curl + 轮询 + 取消
     R/agent-review.R      schema 校验、去重合并、落盘
+    R/agent-report.R      报告目录定位、digest 读取/降级、报告快照与上下文文本
     R/agent-config.R      模型配置读写（0600）
     inst/agent/docs/      参数指南与下游文档（可直接编辑）
     inst/agent/context_rules.json  场景→文档节映射（可直接编辑）
-    inst/agent/prompts/system.zh.md  系统提示与输出 schema
+    inst/agent/prompts/system.zh.md  参数审阅系统提示与输出 schema
+    inst/agent/prompts/system.interpret.zh.md  报告解读系统提示与输出 schema

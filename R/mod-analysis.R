@@ -87,7 +87,8 @@ an_merge_cell_edit <- function(df, info, col_name) {
 # ============================================================
 # 模块主体
 # ============================================================
-mod_analysis_server <- function(id, volumes, matrix_req = reactive(NULL)) {
+mod_analysis_server <- function(id, volumes, matrix_req = reactive(NULL),
+                                 on_interpret = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     has_dt <- requireNamespace("DT", quietly = TRUE)
@@ -880,7 +881,14 @@ mod_analysis_server <- function(id, volumes, matrix_req = reactive(NULL)) {
         if (has_zip) downloadButton(ns("report_zip"), tr_("下载报告 (zip)"),
                                     class = "btn-success btn-sm", icon = icon("file-zipper")),
         tags$a(href = report_url(s), target = "_blank", class = "btn btn-sm btn-default",
-               icon("up-right-from-square"), tr_(" 新窗口打开")))
+               icon("up-right-from-square"), tr_(" 新窗口打开")),
+        if (is.function(on_interpret))
+          actionButton(ns("report_ai"), tr_("AI 解读"), icon = icon("robot"),
+                       class = "btn btn-sm btn-default"))
+    })
+    observeEvent(input$report_ai, {
+      s <- report_state(); req(s)
+      if (is.function(on_interpret)) on_interpret(s$dir)
     })
     output$report_zip <- downloadHandler(
       filename = function() paste0(basename(report_state()$dir %||% "analysis_report"), ".zip"),

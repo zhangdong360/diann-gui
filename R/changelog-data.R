@@ -7,6 +7,11 @@
 
 # GUI 更新日志 (新的在前)
 CHANGELOG <- list(
+  list(ver = "v1.20.0", date = "2026-12-05", items = c(
+    "新增: AI 助手第三种入口「下游分析报告」—— 输入报告生成目录 (报告根目录或 analysis_report_* 目录, 根目录自动取最近一次), 由模型读取 analysis_params.json / analysis_digest.json / _results 明细 / 08_summary_report.md, 输出分节解读、观察点与下一步建议; 结果卡新增「AI 解读」快捷入口 (跳转 AI 页并预填目录)",
+    "新增: 生成报告时同步落盘 analysis_digest.json (结构化摘要, 随 zip 分发); 旧报告无 digest 时自动降级为 _results/*.csv + 08_summary_report.md 解析, 缺失项在解读卡中明示",
+    "变更: AI 上下文按场景分预算 (参数审阅 18000/4000/16000 保持不变; 报告解读单独放宽并新增【分析结果详解】注入); 新增下游解读系统提示 system.interpret.zh.md、文档节 downstream_interpret 与 D01-D06 确定性观察规则; 解读结果以 diann.gui/interpretation/1 归档到报告目录 ai_review/",
+    "测试: 新增 test-agent-report.R / test-agent-report-digest.R (目录定位、CSV 降级、多对比去重、路径脱敏、预算、digest 落盘与 zip 携带), 扩展 agent-checks/review/docs 用例")),
   list(ver = "v1.19.0", date = "2026-12-04", items = c(
     "新增: 全局设计系统 —— R/ui-theme.R 统一定义颜色/字体/间距/圆角/阴影令牌, 以及卡片、控件、表格、代码面板、状态胶囊、空状态等组件样式; 标题栏改深海军蓝渐变, 侧边栏按任务流分组 (工作台 / 分析与审阅 / 配置与帮助), 「项目环境参数」移入配置组",
     "变更: 所有 box 头部中性化 (白底 + 左侧语义细条), 去掉整条彩色标题; 按钮/输入框/复选框/提示统一到 34px 高与品牌焦点环; 表格紧凑化 + 大写表头 + 斑马纹; 路径回显统一为等宽 chip; 日志/命令预览统一为代码面板",

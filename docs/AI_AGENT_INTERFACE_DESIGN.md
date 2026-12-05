@@ -96,7 +96,7 @@ agent-docs（参数说明 / 下游文档检索，按需注入）
 agent_snapshot(jobid = NULL, form = NULL)：有 jobid 取注册表+产物；无 jobid 取当前表单（draft）。
 
 ~~~
-{"schema":"diann.gui/snapshot/1","kind":"job|draft",
+{"schema":"diann.gui/snapshot/1","kind":"job|draft|report",
  "job":{...},"diann":{"command":"...","params":{"f":"...","qvalue":"0.01"}},
  "results":{"precursors":81234,"protein_groups":6120,"per_run":[...]},
  "downstream":{"params":{...},"qc":{...},"de":{...}},
@@ -105,12 +105,16 @@ agent_snapshot(jobid = NULL, form = NULL)：有 jobid 取注册表+产物；无 
 
 裁剪：快照 ≤ 5 KB；明细表默认 50 行、硬上限 500；矩阵不进上下文。
 
+v1.20：kind=report 快照用于「下游分析报告解读」——只含报告目录 basename、参数白名单、
+预处理/QC 统计、差异每对比显著数与 top 行、富集条目数；完整明细以 context extra 注入
+（受 extra 预算截断），不进快照 JSON。
+
 ## 8. 安全与合规
 
 - 服务端只在该用户点击时向用户配置的 base_url 发请求，不内置任何外部地址。
 - 默认只发参数、统计量、日志片段；样本名可映射 S01…；明细需显式开启并记录字段。
 - 审计：~/.diann_gui/ai_audit.jsonl（时间、base_url 主机、模型、jobid、token 数、发送字段清单）；密钥原文永不入日志。
-- 留档：<out_dir>/ai_review/<jobid|draft>_<ts>.json，含模型、prompt 版本、规则命中、结论、用户；作业详情可查看；HTML 报告附录可嵌入。
+- 留档：<out_dir>/ai_review/<review_id>.json，含模型、prompt 版本、规则命中、结论、用户；参数审阅 schema=diann.gui/review/1，报告解读 schema=diann.gui/interpretation/1；作业详情可查看；HTML 报告附录可嵌入。
 - 标注"AI 生成，需人工复核"；采纳建议不自动改参数。
 
 ## 9. 要不要做成 OpenAI 兼容的模型端点？
