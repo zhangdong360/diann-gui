@@ -60,11 +60,12 @@ agent_docs_select <- function(ids, dir = agent_docs_dir()) {
 agent_context_rules_path <- function() agent_inst_path("context_rules.json")
 
 agent_context_rules <- function(path = agent_context_rules_path()) {
-  default <- list(version = 1L, always = character(0), scenarios = list(
+  default <- list(version = 2L, always = character(0), scenarios = list(
     param_review = c("diann_core", "fdr", "input", "mods", "enzyme", "peptide", "mass", "output", "convert"),
     qc_review = c("qc_overview", "downstream_preprocess", "downstream_qc"),
     de_review = c("downstream_de", "downstream_enrich"),
-    interpret = c("diann_core", "qc_overview", "downstream_qc"),
+    interpret = c("diann_core", "qc_overview", "downstream_preprocess", "downstream_qc",
+                  "downstream_de", "downstream_enrich", "downstream_interpret"),
     free_chat = c("diann_core", "qc_overview", "downstream_preprocess", "downstream_de")))
   if (!file.exists(path)) return(default)
   j <- tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(e) NULL)
@@ -74,8 +75,10 @@ agent_context_rules <- function(path = agent_context_rules_path()) {
        scenarios = j$scenarios %||% default$scenarios)
 }
 
-agent_system_prompt <- function() {
-  p <- agent_inst_path("prompts", "system.zh.md")
+agent_system_prompt <- function(scenario = "param_review") {
+  sc <- as.character(scenario %||% "param_review")
+  p <- agent_inst_path("prompts", sprintf("system.%s.zh.md", sc))
+  if (!file.exists(p)) p <- agent_inst_path("prompts", "system.zh.md")
   if (file.exists(p)) {
     return(paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = intToUtf8(10)))
   }

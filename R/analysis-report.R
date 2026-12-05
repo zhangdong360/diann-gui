@@ -855,15 +855,18 @@ report_build <- function(out_root, prep, qc, de, enrich, params, modules,
   html <- build_report_html(s, prep, has_qc, has_de, has_enrich, de, enrich)
   writeLines(html, file.path(out_dir, "report.html"), useBytes = TRUE)
 
-  # ---- 5) 汇总 md + 参数 JSON ----
-  writeLines(summary_md(s, prep, qc, de, enrich), file.path(out_dir, "08_summary_report.md"),
-             useBytes = TRUE)
+  # ---- 5) 汇总 md + 参数 JSON + AI 解读 digest ----
+  md_text <- summary_md(s, prep, qc, de, enrich)
+  writeLines(md_text, file.path(out_dir, "08_summary_report.md"), useBytes = TRUE)
   writeLines(js_json(c(as.list(params), list(
     input_rows = prep$n_before, proteins_final = prep$n_final, n_samples = length(prep$snames),
     groups = prep$group_levels, species = prep$species, modules = modules,
     mode = if (is.null(de)) "none" else de$mode,
     generated_at = s$generated_at)), pretty = TRUE),
     file.path(out_dir, "analysis_params.json"), useBytes = TRUE)
+  # v1.20: AI 助手「下游分析报告解读」用结构化摘要; 失败只告警, 不阻断报告生成
+  tryCatch(report_write_ai_digest(out_dir, prep, qc, de, enrich, params, modules, md_text),
+           error = function(e) NULL, warning = function(w) NULL)
 
   # ---- 6) 输出清单 ----
   data_files <- list.files(file.path(out_dir, "data"), full.names = TRUE)
@@ -872,6 +875,19 @@ report_build <- function(out_root, prep, qc, de, enrich, params, modules,
        files = c(list.files(out_dir, full.names = TRUE, recursive = TRUE)),
        n_figs = sum(grepl("\\.(svg|png)$", data_files)),
        n_tables = sum(grepl("\\.html$", data_files)))
+}
+
+# v1.20: 写 AI 解读用结构化摘要 (analysis_digest.json); 返回字节数
+# 结构与 R/agent-report.R 的 report_digest_build() 一致; 读取端优先读它,
+# 旧报告没有该文件时退回 _results/*.csv 与 08_summary_report.md。
+report_write_ai_digest <- function(out_dir, prep, qc, de, enrich, params, modules,
+                                   summary_md_text = NULL) {
+  d <- report_digest_build(prep, qc, de, enrich, params, modules, summary_md_text)
+  f <- file.path(out_dir, "analysis_digest.json")
+  txt <- jsonlite::toJSON(d, auto_unbox = TRUE, null = "null", na = "null",
+                          digits = NA, pretty = TRUE)
+  writeLines(as.character(txt), f, useBytes = TRUE)
+  as.integer(file.size(f))
 }
 
 # 摘要 md

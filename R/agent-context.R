@@ -2,8 +2,20 @@
 # agent-context.R — 会话上下文组装 (按场景注入文档 + 快照 + 规则)
 # ============================================================
 
-agent_prompt_version <- function() "2026-12-01.2"
+agent_prompt_version <- function() "2026-12-05.1"
 agent_rules_version <- function() "R01-R10/1"
+
+# 分场景预算 (v1.20): 参数审阅保持原值; 报告解读单独放宽
+#   system   = 系统提示 + 文档节上限
+#   snapshot = 快照 JSON 上限
+#   extra    = 【分析结果详解】注入上限 (仅 interpret)
+#   user     = 整条 user 消息上限 (含快照 + 规则 + extra + 问题)
+agent_context_budget <- function(scenario = "param_review") {
+  if (identical(as.character(scenario %||% ""), "interpret")) {
+    return(list(system = 16000L, snapshot = 5000L, extra = 16000L, user = 27000L))
+  }
+  list(system = 18000L, snapshot = 4000L, extra = 0L, user = 16000L)
+}
 
 # 判断提问语言: 有 CJK/非 ASCII 字符按中文, 纯 ASCII 按英文; 无问题时跟随界面语言
 agent_question_lang <- function(question) {
@@ -29,24 +41,47 @@ agent_checks_text <- function(checks) {
   paste(c("确定性规则结果（severity 以此为准，不得改写）：", lines), collapse = intToUtf8(10))
 }
 
-# 返回 OpenAI 兼容 messages: system(提示+文档) + history + user(快照+规则+问题)
+# extra: 字符向量或字符 list, 作为【分析结果详解】追加到 user 消息末尾
+agent_context_extra_text <- function(extra, budget) {
+  if (is.null(extra) || !is.finite(budget$extra) || budget$extra <= 0) return("")
+  txt <- if (is.list(extra) && !is.data.frame(extra)) {
+    paste(vapply(extra, function(v) paste(as.character(v), collapse = intToUtf8(10)),
+                 character(1)),
+          collapse = paste0(intToUtf8(10), intToUtf8(10)))
+  } else {
+    paste(as.character(extra), collapse = intToUtf8(10))
+  }
+  txt <- trimws(txt)
+  if (!nzchar(txt)) return("")
+  if (nchar(txt) > budget$extra) txt <- substr(txt, 1L, budget$extra)
+  paste0("【分析结果详解】", intToUtf8(10), txt)
+}
+
+# 返回 OpenAI 兼容 messages: system(提示+文档) + history + user(快照+规则+extra+问题)
 agent_context_messages <- function(scenario = "param_review", snapshot, checks = NULL,
-                                   history = list(), question = NULL, lang = NULL) {
+                                   history = list(), question = NULL, lang = NULL,
+                                   extra = NULL) {
+  bud <- agent_context_budget(scenario)
   if (is.null(lang) || !lang %in% c("zh", "en")) lang <- agent_question_lang(question)
   rules <- agent_context_rules()
   ids <- unique(c(rules$always %||% character(0),
                   rules$scenarios[[scenario]] %||% character(0)))
   sel <- agent_docs_select(ids)
-  sys <- agent_system_prompt()
+  sys <- agent_system_prompt(scenario)
   if (nzchar(sel$text)) {
     sys <- paste0(sys, intToUtf8(10), intToUtf8(10), "【参数与方法指南】", intToUtf8(10), sel$text)
   }
-  sys <- substr(sys, 1L, 18000L)
+  sys <- substr(sys, 1L, bud$system)
 
-  snap <- substr(as.character(agent_snapshot_json(snapshot)), 1L, 4000L)
-  user <- paste0("【参数/作业快照】", intToUtf8(10), snap)
+  snap_label <- if (identical(as.character(scenario), "interpret")) "【报告快照】" else "【参数/作业快照】"
+  snap <- substr(as.character(agent_snapshot_json(snapshot)), 1L, bud$snapshot)
+  user <- paste0(snap_label, intToUtf8(10), snap)
   if (!is.null(checks)) {
     user <- paste0(user, intToUtf8(10), intToUtf8(10), agent_checks_text(checks))
+  }
+  ex <- agent_context_extra_text(extra, bud)
+  if (nzchar(ex)) {
+    user <- paste0(user, intToUtf8(10), intToUtf8(10), ex)
   }
   if (!is.null(question) && nzchar(trimws(question))) {
     user <- paste0(user, intToUtf8(10), intToUtf8(10), "【用户问题】", intToUtf8(10), trimws(question))
@@ -55,6 +90,6 @@ agent_context_messages <- function(scenario = "param_review", snapshot, checks =
                  "【输出语言 / Output language】", agent_language_note(lang))
   msgs <- list(list(role = "system", content = sys))
   if (length(history)) msgs <- c(msgs, history)
-  msgs <- c(msgs, list(list(role = "user", content = substr(user, 1L, 16000L))))
+  msgs <- c(msgs, list(list(role = "user", content = substr(user, 1L, bud$user))))
   msgs
 }

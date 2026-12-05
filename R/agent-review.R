@@ -146,3 +146,87 @@ agent_review_list <- function(out_dir = NULL, limit = 20L) {
   })
   out[!vapply(out, is.null, logical(1))]
 }
+
+# ---- v1.20 下游分析报告解读: 结果归一化与 schema 校验 ----
+
+agent_interpret_sections <- function(x) {
+  if (is.null(x) || !length(x)) return(list())
+  keep <- vapply(x, is.list, logical(1))
+  x <- x[keep]
+  out <- list()
+  for (s in x) {
+    t <- trimws(as.character(s$title %||% ""))
+    b <- trimws(as.character(s$body %||% ""))
+    if (!nzchar(b)) next
+    if (!nzchar(t)) t <- "解读"
+    if (nchar(b) > 2000L) b <- substr(b, 1L, 2000L)
+    out[[length(out) + 1L]] <- list(title = t, body = b)
+    if (length(out) >= 8L) break
+  }
+  out
+}
+
+agent_interpret_next_steps <- function(x) {
+  if (is.null(x) || !length(x)) return(list())
+  v <- vapply(x, function(s) trimws(as.character(s %||% "")), character(1))
+  v <- v[nzchar(v)]
+  as.list(utils::head(v, 8L))
+}
+
+# 解读场景的观察点只允许 info/warning (blocker 语义属于参数审阅)
+agent_interpret_findings_model <- function(findings) {
+  if (is.null(findings) || !length(findings)) return(list())
+  keep <- vapply(findings, is.list, logical(1))
+  findings <- findings[keep]
+  lapply(findings, function(x) {
+    sev <- as.character(x$severity %||% "info")
+    if (!sev %in% c("info", "warning")) sev <- "info"
+    list(rule_id = as.character(x$rule_id %||% "MODEL"), severity = sev,
+         field = as.character(x$field %||% ""), evidence = as.character(x$evidence %||% ""),
+         message = as.character(x$message %||% ""), source = "model")
+  })
+}
+
+agent_interpret_finalize <- function(cfg, snapshot, checks, chat, question = NULL,
+                                     lang = NULL, chars_sent = NULL) {
+  if (is.null(lang) || !lang %in% c("zh", "en")) lang <- cfg$language %||% "zh"
+  if (!isTRUE(chat$ok)) {
+    return(list(ok = FALSE, error = chat$error %||% "chat_failed",
+                message = chat$message %||% "模型调用失败"))
+  }
+  js <- agent_extract_json(chat$content)
+  if (!isTRUE(js$ok)) {
+    return(list(ok = FALSE, error = "invalid_json", message = "模型输出不是合法 JSON",
+                raw = chat$content))
+  }
+  v <- js$value
+  if (!is.list(v) || is.null(v$summary) || !is.character(v$summary) ||
+      !nzchar(trimws(v$summary))) {
+    return(list(ok = FALSE, error = "schema", message = "模型输出缺少 summary",
+                raw = chat$content))
+  }
+  findings <- agent_review_merge_findings(agent_review_findings_rules(checks),
+                                          agent_interpret_findings_model(v$findings), lang)
+  list(ok = TRUE, interpretation = list(
+    schema = "diann.gui/interpretation/1",
+    review_id = agent_review_id(),
+    kind = as.character(snapshot$kind %||% "report"),
+    created_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+    model = cfg$model,
+    base_url_host = agent_base_url_host(cfg$base_url),
+    temperature = cfg$temperature,
+    prompt_version = agent_prompt_version(),
+    rules_version = agent_downstream_rules_version(),
+    digest_generated_at = if (!is.null(snapshot$report)) snapshot$report$generated_at else NULL,
+    question = if (!is.null(question) && nzchar(trimws(question))) trimws(question) else NULL,
+    summary = trimws(v$summary),
+    sections = agent_interpret_sections(v$sections),
+    next_steps = agent_interpret_next_steps(v$next_steps),
+    findings = findings,
+    confidence = as.character(v$confidence %||% "medium"),
+    needs_human_review = isTRUE(v$needs_human_review %||% TRUE),
+    usage = chat$usage,
+    elapsed_ms = chat$elapsed_ms,
+    chars_sent = if (is.null(chars_sent)) NULL else as.integer(chars_sent)
+  ))
+}

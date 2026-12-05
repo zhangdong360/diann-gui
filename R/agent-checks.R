@@ -293,3 +293,163 @@ agent_checks_public <- function(checks) {
   if (is.null(checks) || !nrow(checks)) return(list())
   lapply(seq_len(nrow(checks)), function(i) as.list(checks[i, , drop = FALSE]))
 }
+
+# ---- v1.20 下游分析报告解读: 确定性观察规则 (D01-D06) ----
+
+AGENT_DOWNSTREAM_RULE_IDS <- c("D01", "D02", "D03", "D04", "D05", "D06")
+
+agent_downstream_rules_version <- function() "D01-D06/1"
+
+AGENT_DOWNSTREAM_THRESHOLDS <- list(
+  proteins_final_warn = 1000, proteins_final_info = 1500,
+  miss_pct_warn = 25, miss_pct_info = 15,
+  sig_share_warn = 0.40, sig_share_info = 0.25,
+  min_group_n = 3L
+)
+
+agent_dg_num <- function(x) {
+  if (is.null(x) || !length(x)) return(NA_real_)
+  v <- suppressWarnings(as.numeric(x[[1]]))
+  if (is.finite(v)) v else NA_real_
+}
+
+agent_drule_d01 <- function(d, lang) {
+  n <- agent_dg_num(d$prep$n_final)
+  if (!is.finite(n)) return(agent_findings_empty())
+  th <- AGENT_DOWNSTREAM_THRESHOLDS
+  sev <- if (n < th$proteins_final_warn) "warning" else
+    if (n < th$proteins_final_info) "info" else NULL
+  if (is.null(sev)) return(agent_findings_empty())
+  agent_finding("D01", sev, "proteins_final", sprintf("proteins_final=%d", as.integer(n)),
+                agent_msg(
+                  sprintf("保留蛋白数偏少 (%d): 过滤阈值可能过严或上样量/采集受限, 差异与富集的检验力有限。", as.integer(n)),
+                  sprintf("Few proteins retained (%d): filtering may be too strict or loading/LC limited; differential and enrichment power is limited.", as.integer(n)),
+                  lang))
+}
+
+agent_drule_d02 <- function(d, lang) {
+  de <- d$de
+  en <- d$enrich
+  msgs <- character(0)
+  if (is.null(de)) {
+    msgs <- c(msgs, agent_msg("未执行差异分析模块, 无法给出差异蛋白结论。",
+                              "Differential analysis was not run; no DE conclusions.", lang))
+  }
+  if (is.null(en)) {
+    msgs <- c(msgs, agent_msg("未执行功能富集模块, 无法给出通路/功能结论。",
+                              "Enrichment was not run; no pathway conclusions.", lang))
+  } else if (isTRUE(en$skipped)) {
+    reason <- as.character(en$reason %||% "")
+    msgs <- c(msgs, agent_msg(sprintf("功能富集已跳过: %s", reason),
+                              sprintf("Enrichment skipped: %s", reason), lang))
+  }
+  if (!length(msgs)) return(agent_findings_empty())
+  mods <- as.character(unlist(d$modules %||% list()))
+  agent_finding("D02", "info", "modules", paste(mods, collapse = ","),
+                paste(msgs, collapse = " "))
+}
+
+agent_drule_d03 <- function(d, lang) {
+  mp <- agent_dg_num(d$prep$miss_pct)
+  if (!is.finite(mp)) return(agent_findings_empty())
+  th <- AGENT_DOWNSTREAM_THRESHOLDS
+  sev <- if (mp > th$miss_pct_warn) "warning" else
+    if (mp >= th$miss_pct_info) "info" else NULL
+  if (is.null(sev)) return(agent_findings_empty())
+  agent_finding("D03", sev, "missingness", sprintf("miss_pct=%.1f%%", mp),
+                agent_msg(
+                  sprintf("缺失率偏高 (%.1f%%): 插补会显著影响定量, 差异结果需谨慎解读。", mp),
+                  sprintf("High missingness (%.1f%%): imputation materially affects quantification; interpret DE cautiously.", mp),
+                  lang))
+}
+
+agent_drule_d04 <- function(d, lang) {
+  if (is.null(d$de)) return(agent_findings_empty())
+  total <- agent_dg_num(d$de$union_sig)
+  if (!is.finite(total)) {
+    total <- sum(vapply(d$de$pairs %||% list(), function(p) agent_dg_num(p$n_sig),
+                        numeric(1)), na.rm = TRUE)
+  }
+  if (!is.finite(total) || total > 0) return(agent_findings_empty())
+  lf <- agent_dg_num(d$params_echo$de_logFC_cutoff)
+  pv <- agent_dg_num(d$params_echo$de_pval_cutoff)
+  ev <- sprintf("sig_total=0 (logFC=%s, p=%s)",
+                if (is.finite(lf)) sprintf("%.2f", lf) else "未获取",
+                if (is.finite(pv)) sprintf("%.3f", pv) else "未获取")
+  agent_finding("D04", "info", "significant", ev,
+                agent_msg(
+                  "未检出显著差异蛋白: 可能是效应量小/样本量不足, 也可能是阈值过严; 可适当放宽 logFC 或 P 值阈值后复核。",
+                  "No significant proteins: small effects or sample size, or thresholds too strict; consider relaxing logFC/P cutoffs and re-checking.",
+                  lang))
+}
+
+agent_drule_d05 <- function(d, lang) {
+  if (is.null(d$de)) return(agent_findings_empty())
+  n <- agent_dg_num(d$prep$n_final)
+  s <- agent_dg_num(d$de$union_sig)
+  if (!is.finite(n) || !is.finite(s) || n <= 0) return(agent_findings_empty())
+  share <- s / n
+  th <- AGENT_DOWNSTREAM_THRESHOLDS
+  sev <- if (share > th$sig_share_warn) "warning" else
+    if (share >= th$sig_share_info) "info" else NULL
+  if (is.null(sev)) return(agent_findings_empty())
+  agent_finding("D05", sev, "significant_share",
+                sprintf("%d/%d (%.1f%%)", as.integer(s), as.integer(n), share * 100),
+                agent_msg(
+                  sprintf("显著蛋白占比偏高 (%.1f%%): 需排除归一化/批次/污染导致的系统性差异, 或确认是强生物学效应。", share * 100),
+                  sprintf("High fraction of significant proteins (%.1f%%): rule out normalization/batch/contamination artifacts, or confirm a strong biological effect.", share * 100),
+                  lang))
+}
+
+agent_drule_d06 <- function(d, lang) {
+  g <- d$prep$group_n
+  ng <- agent_dg_num(d$prep$n_groups)
+  bad <- character(0)
+  if (length(g)) {
+    for (nm in names(g)) {
+      v <- agent_dg_num(g[[nm]])
+      if (is.finite(v) && v < AGENT_DOWNSTREAM_THRESHOLDS$min_group_n) {
+        bad <- c(bad, sprintf("%s(n=%d)", nm, as.integer(v)))
+      }
+    }
+  }
+  if (length(bad)) {
+    return(agent_finding("D06", "warning", "groups", paste(bad, collapse = ", "),
+                         agent_msg(
+                           sprintf("存在小样本组 (%s): limma 经验贝叶斯在小样本下收缩不足, 差异结果检验力与稳定性有限。", paste(bad, collapse = ", ")),
+                           sprintf("Small groups (%s): limma empirical Bayes shrinkage is weak with small n; DE results have limited power/stability.", paste(bad, collapse = ", ")),
+                           lang)))
+  }
+  if (is.finite(ng) && ng < 2) {
+    return(agent_finding("D06", "warning", "groups", sprintf("n_groups=%d", as.integer(ng)),
+                         agent_msg("分组数不足 2 组, 无法做组间比较。",
+                                   "Fewer than 2 groups; no between-group comparison is possible.", lang)))
+  }
+  agent_findings_empty()
+}
+
+# digest -> 确定性观察点; 字段缺失时跳过对应规则 (不误报)
+agent_checks_downstream <- function(digest, lang = "zh") {
+  lang <- if (identical(lang, "en")) "en" else "zh"
+  d <- digest %||% list()
+  fns <- list(agent_drule_d01, agent_drule_d02, agent_drule_d03,
+              agent_drule_d04, agent_drule_d05, agent_drule_d06)
+  norm <- function(x) {
+    if (is.data.frame(x)) return(x)
+    if (is.list(x) && length(x)) {
+      keep <- x[vapply(x, is.data.frame, logical(1))]
+      if (length(keep)) return(do.call(rbind, keep))
+    }
+    agent_findings_empty()
+  }
+  res <- lapply(fns, function(f) tryCatch(norm(f(d, lang)), error = function(e) agent_findings_empty()))
+  res <- res[vapply(res, function(x) is.data.frame(x) && nrow(x) > 0, logical(1))]
+  if (!length(res)) return(agent_findings_empty())
+  out <- do.call(rbind, res)
+  lv <- c("blocker", "warning", "info")
+  out$severity <- factor(out$severity, levels = lv)
+  out <- out[order(out$severity, out$rule_id), , drop = FALSE]
+  out$severity <- as.character(out$severity)
+  rownames(out) <- NULL
+  out
+}

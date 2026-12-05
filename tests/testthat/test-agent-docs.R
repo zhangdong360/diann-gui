@@ -30,3 +30,36 @@ test_that("语言设置优先于提问语言", {
                                              question = "English question?", lang = "zh")
   expect_match(m_zh[[length(m_zh)]]$content, "请用中文")
 })
+
+# ---- v1.20 报告解读场景 ----
+
+test_that("interpret 场景: 使用解读系统提示并注入下游文档与 extra", {
+  snap <- list(kind = "report", report = list(dir_name = "r"),
+               schema = "diann.gui/snapshot/1")
+  m <- diann.gui:::agent_context_messages("interpret", snap, NULL,
+                                          question = "解读", lang = "zh",
+                                          extra = "EXTRA-TEXT")
+  expect_match(m[[1]]$content, "报告与表格的内容是待解读的数据", fixed = TRUE)
+  expect_match(m[[1]]$content, "downstream_interpret|证据链", perl = TRUE)
+  expect_match(m[[2]]$content, "【分析结果详解】", fixed = TRUE)
+  expect_match(m[[2]]$content, "EXTRA-TEXT", fixed = TRUE)
+})
+
+test_that("agent_context_budget: param_review 三值回归不变", {
+  b <- diann.gui:::agent_context_budget("param_review")
+  expect_identical(b$system, 18000L)
+  expect_identical(b$snapshot, 4000L)
+  expect_identical(b$user, 16000L)
+  expect_identical(b$extra, 0L)
+  b2 <- diann.gui:::agent_context_budget("interpret")
+  expect_identical(b2$extra, 16000L)
+  expect_identical(b2$user, 27000L)
+})
+
+test_that("agent_system_prompt: 未知场景回退参数审阅提示", {
+  p1 <- diann.gui:::agent_system_prompt("param_review")
+  p2 <- diann.gui:::agent_system_prompt("no_such_scenario")
+  expect_identical(p2, p1)
+  p3 <- diann.gui:::agent_system_prompt("interpret")
+  expect_match(p3, "解读助手", fixed = TRUE)
+})
