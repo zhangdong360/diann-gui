@@ -61,6 +61,13 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
 
     is_report <- reactive(identical(input$ctx %||% "draft", "report"))
 
+    # 报告目录浏览 (shinyFiles; 与结果分析页同一套 volumes)
+    shinyDirChoose(input, "report_dir_pick", roots = volumes)
+    observeEvent(input$report_dir_pick, {
+      p <- shinyFiles::parseDirPath(volumes, input$report_dir_pick)
+      if (length(p)) updateTextInput(session, "report_dir", value = as.character(p))
+    })
+
     agent_report_error_text <- function(code) {
       switch(as.character(code %||% ""),
              report_dir_missing = tr_("目录不存在或为空。"),
@@ -311,7 +318,9 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
         extra <- agent_report_digest_text(dg, max_chars = 16000L)
         msgs <- agent_context_messages("interpret", snap, checks, question = qv,
                                        lang = cfgv$language, extra = extra)
-        h <- agent_http_launch(cfgv, msgs, max_tokens = cfgv$max_tokens)
+        # 解读输出较长: 至少给 4096 tokens, 避免 JSON 被截断
+        h <- agent_http_launch(cfgv, msgs,
+                               max_tokens = max(as.integer(cfgv$max_tokens %||% 2048L), 4096L))
         if (!isTRUE(h$ok)) {
           showNotification(sprintf(tr_("启动失败: %s"), h$error %||% "unknown"), type = "error"); return()
         }

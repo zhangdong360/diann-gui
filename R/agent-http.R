@@ -185,7 +185,78 @@ agent_http_models <- function(cfg, timeout_s = 10) {
   list(ok = TRUE, ids = ids, status = raw$status)
 }
 
-# 从模型输出里取 JSON: 去代码围栏, 再退回首个 { 到末个 } 的切片
+# 修复字符串内未转义的 ASCII 双引号 (模型常把中文引号写成 ")。
+# 规则: 处于字符串内, 且该引号后第一个非空白字符不是 , } ] : 或结尾 -> 视为字面引号, 转义为 \"
+agent_json_escape_stray_quotes <- function(x) {
+  chars <- strsplit(as.character(x), "", fixed = TRUE)[[1]]
+  n <- length(chars)
+  if (!n) return(x)
+  out <- character(0)
+  in_str <- FALSE
+  i <- 1L
+  while (i <= n) {
+    ch <- chars[[i]]
+    if (in_str && ch == "\\") {
+      out <- c(out, ch)
+      if (i < n) { out <- c(out, chars[[i + 1L]]); i <- i + 2L } else i <- i + 1L
+      next
+    }
+    if (ch == "\"") {
+      if (!in_str) {
+        in_str <- TRUE
+        out <- c(out, ch)
+      } else {
+        j <- i + 1L
+        while (j <= n && chars[[j]] %in% c(" ", "\t", "\r", "\n")) j <- j + 1L
+        closes <- j > n || chars[[j]] %in% c(",", "}", "]", ":")
+        if (closes) {
+          in_str <- FALSE
+          out <- c(out, ch)
+        } else {
+          out <- c(out, "\\", ch)
+        }
+      }
+      i <- i + 1L
+      next
+    }
+    out <- c(out, ch)
+    i <- i + 1L
+  }
+  paste(out, collapse = "")
+}
+
+# 被 max_tokens 截断时补齐未闭合字符串与括号
+agent_json_close_truncated <- function(x) {
+  y <- sub("[,[:space:]]+$", "", as.character(x), perl = TRUE)
+  chars <- strsplit(y, "", fixed = TRUE)[[1]]
+  n <- length(chars)
+  if (!n) return(y)
+  in_str <- FALSE
+  stack <- character(0)
+  i <- 1L
+  while (i <= n) {
+    ch <- chars[[i]]
+    if (in_str) {
+      if (ch == "\\") { i <- i + 2L; next }
+      if (ch == "\"") in_str <- FALSE
+    } else if (ch == "\"") {
+      in_str <- TRUE
+    } else if (ch %in% c("{", "[")) {
+      stack <- c(stack, ch)
+    } else if (ch %in% c("}", "]")) {
+      if (length(stack)) stack <- stack[-length(stack)]
+    }
+    i <- i + 1L
+  }
+  if (in_str) y <- paste0(y, "\"")
+  if (length(stack)) {
+    closed <- rev(ifelse(stack == "{", "}", "]"))
+    y <- paste0(y, paste(closed, collapse = ""))
+  }
+  y
+}
+
+# 从模型输出里取 JSON: 去代码围栏 -> 切片 -> 容错修复 (引号/尾逗号/截断)
 agent_extract_json <- function(text) {
   x <- trimws(as.character(text %||% ""))
   if (!nzchar(x)) return(list(ok = FALSE, error = "empty"))
@@ -201,9 +272,18 @@ agent_extract_json <- function(text) {
   if (isTRUE(r$ok)) return(r)
   a <- regexpr("{", x, fixed = TRUE)
   b <- max(gregexpr("}", x, fixed = TRUE)[[1]])
-  if (a > 0 && b > a) {
-    r2 <- try_parse(substr(x, a, b))
-    if (isTRUE(r2$ok)) return(r2)
-  }
+  cand <- x
+  if (a > 0 && b > a) cand <- substr(x, a, b)
+  r <- try_parse(cand)
+  if (isTRUE(r$ok)) return(r)
+  q <- agent_json_escape_stray_quotes(cand)
+  r <- try_parse(q)
+  if (isTRUE(r$ok)) return(list(ok = TRUE, value = r$value, repaired = "quotes"))
+  q2 <- gsub(",[[:space:]]*([}\\]])", "\\1", q, perl = TRUE)
+  r <- try_parse(q2)
+  if (isTRUE(r$ok)) return(list(ok = TRUE, value = r$value, repaired = "quotes+commas"))
+  q3 <- agent_json_close_truncated(q2)
+  r <- try_parse(q3)
+  if (isTRUE(r$ok)) return(list(ok = TRUE, value = r$value, repaired = "quotes+commas+close"))
   list(ok = FALSE, error = r$error %||% "invalid_json", raw = substr(x, 1, 500))
 }

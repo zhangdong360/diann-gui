@@ -51,3 +51,21 @@ test_that("响应解释区分正常/空内容/思考占满/HTTP 错误", {
   expect_false(r$ok)
   expect_equal(r$status, 401L)
 })
+
+test_that("agent_extract_json: 修复字符串内未转义引号", {
+  raw <- '{"summary":"部分"差异蛋白"可能","confidence":"medium"}'
+  r <- diann.gui:::agent_extract_json(raw)
+  expect_true(r$ok)
+  expect_match(r$value$summary, "差异蛋白")
+})
+
+test_that("agent_extract_json: 修复尾逗号与截断 JSON", {
+  r1 <- diann.gui:::agent_extract_json('{"summary":"x","sections":[{"title":"A","body":"b"},]}')
+  expect_true(r1$ok)
+  expect_identical(r1$value$sections[[1]]$body, "b")
+  r2 <- diann.gui:::agent_extract_json('{"summary":"x","sections":[{"title":"A","body":"b"')
+  expect_true(r2$ok)
+  expect_identical(r2$value$sections[[1]]$body, "b")
+  r3 <- diann.gui:::agent_extract_json("not json")
+  expect_false(r3$ok)
+})

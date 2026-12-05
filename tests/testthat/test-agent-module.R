@@ -38,3 +38,10 @@ test_that("报告模式: 目录解析状态、候选下拉与空目录提示", {
     expect_match(html3, "目录不存在或为空", fixed = TRUE)
   })
 })
+
+test_that("mod_agent_server: 注册报告目录选择与解读 token 下限", {
+  b <- paste(deparse(diann.gui:::mod_agent_server), collapse = "\n")
+  expect_match(b, "shinyDirChoose", fixed = TRUE)
+  expect_match(b, "parseDirPath", fixed = TRUE)
+  expect_match(b, "4096", fixed = TRUE)
+})
