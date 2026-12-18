@@ -298,6 +298,28 @@ local_kill_tree <- function(pid, sig = "TERM", tree = NULL) {
   invisible(TRUE)
 }
 
+# Snapshot all descendants (including pid) before signalling. GNU timeout starts
+# the job body in its own process group; after the runner exits those children
+# are reparented, so the tree must be captured while the runner is still alive.
+local_tree_pids <- function(pid, tree = NULL) {
+  pid <- suppressWarnings(as.integer(pid))
+  if (is.na(pid) || pid <= 1) return(integer(0))
+  if (is.null(tree)) tree <- local_pid_tree()
+  out <- integer(0); stack <- pid
+  while (length(stack)) {
+    cur <- stack[1]; stack <- stack[-1]
+    if (cur %in% out) next
+    out <- c(out, cur)
+    kids <- suppressWarnings(as.integer(tree[[as.character(cur)]] %||% integer(0)))
+    stack <- c(stack, kids[!is.na(kids)])
+  }
+  out
+}
+local_pid_non_zombie <- function(pid) {
+  f <- local_proc_stat_fields(suppressWarnings(as.integer(pid)))
+  length(f) >= 1 && !identical(f[1], "Z")
+}
+
 # ---------- 作业记录 / 状态 ----------
 
 local_rc_path <- function(rec) {
@@ -680,19 +702,22 @@ local_cancel <- function(job_id) {
   if (nzchar(mk)) try(file.create(mk), silent = TRUE)
   pid <- suppressWarnings(as.integer(rec$pid))
   pgid <- local_proc_pgid(pid)
-  if (!is.na(pgid) && pgid == pid) {
-    local_kill_group(pgid, "TERM")
-  } else {
-    local_kill_tree(pid, "TERM")
+  # Capture descendants before signalling. GNU timeout (without --foreground)
+  # puts the job body into its own process group, so killing only the runner's
+  # process group leaves timeout/apptainer/DIA-NN running after CANCELLED.
+  desc <- local_tree_pids(pid)
+  kill_targets <- function(sig) {
+    if (!is.na(pgid) && pgid == pid) local_kill_group(pgid, sig)
+    for (p in desc) if (local_pid_non_zombie(p)) try(tools::pskill(p, local_sig_of(sig)), silent = TRUE)
+    invisible(TRUE)
   }
+  kill_targets("TERM")
   for (i in seq_len(10)) {
-    if (!local_job_alive(rec)) return(list(ok = TRUE, message = tr_("已取消本地作业 %s", job_id)))
+    if (!any(vapply(desc, local_pid_non_zombie, logical(1)))) break
     Sys.sleep(0.5)
   }
-  if (!is.na(pgid) && pgid == pid) {
-    local_kill_group(pgid, "KILL")
-  } else {
-    local_kill_tree(pid, "KILL")
-  }
-  list(ok = TRUE, message = tr_("本地作业 %s 已强制取消", job_id))
+  if (any(vapply(desc, local_pid_non_zombie, logical(1)))) kill_targets("KILL")
+  alive <- any(vapply(desc, local_pid_non_zombie, logical(1)))
+  list(ok = TRUE, message = if (alive) tr_("本地作业 %s 已取消 (部分子进程可能仍受内核/IO 阻塞)", job_id)
+                               else tr_("已取消本地作业 %s", job_id))
 }
