@@ -1685,6 +1685,10 @@
       "en": "Local job %s force-cancelled"
     },
     {
+      "zh": "本地作业 %s 已取消 (部分子进程可能仍受内核/IO 阻塞)",
+      "en": "Local job %s cancelled (some child processes may still be blocked in kernel/IO)"
+    },
+    {
       "zh": "apptainer ≥ %d.0 或 singularity ≥ %d.0",
       "en": "apptainer ≥ %d.0 or singularity ≥ %d.0"
     },
