@@ -41,7 +41,11 @@ fi
 
 # 作业体 (make_local_script) 自带 DIANN_GUI_START/END_EPOCH 与 .rc 落盘
 if [ "$TIMEOUT_SEC" -gt 0 ] 2>/dev/null && command -v timeout >/dev/null 2>&1; then
-  nice -n "$NICE" timeout -k "$GRACE" "$TIMEOUT_SEC" bash "$SCRIPT" >> "$OUT" 2>> "$ERR"
+  # --foreground: keep timeout and the job body in the runner's process group,
+  # so local_cancel()'s process-group TERM/KILL reaches apptainer and DIA-NN too.
+  # GNU timeout otherwise puts the child in a new process group, leaving an
+  # orphaned DIA-NN running after the GUI reports the job as cancelled.
+  nice -n "$NICE" timeout --foreground -k "$GRACE" "$TIMEOUT_SEC" bash "$SCRIPT" >> "$OUT" 2>> "$ERR"
   rc=$?
 else
   nice -n "$NICE" bash "$SCRIPT" >> "$OUT" 2>> "$ERR"
