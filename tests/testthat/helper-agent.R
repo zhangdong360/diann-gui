@@ -25,7 +25,7 @@ agent_test_make_report <- function(root, stamp = "20261205_101010", params = NUL
              file.path(rep, "analysis_params.json"))
   if (is.null(md)) {
     md <- c("# Proteomics Analysis Summary Report", "",
-            "- Output directory: /share/home/zhangd/secret/report", "",
+            "- Output directory: /share/home/demo/secret/report", "",
             "## 1. Input", "- Raw protein entries: 5000", "- Samples: 12 (A1, A2)",
             "- Groups: KO (n=4)、Ctrl (n=8)", "- Species detected: Homo sapiens", "",
             "## 3. Missing values", "- Missing rate per sample: A1=12.0%, A2=8.5%",

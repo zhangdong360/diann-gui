@@ -60,9 +60,15 @@ def run_case(drv, base_url, fixture_path, expected_raws, expected_var_mods=None)
             break
     alive = drv.execute_script(
         "try { return Shiny.shinyapp.isConnected() } catch(e) { return false }")
+    # v1.18 起 raw_path_display 首行是「共 N 个输入:」摘要（可能带 "(导入) " 前缀），
+    # 它不是 RAW 路径；只统计摘要之后的路径行，否则会把表头多算成 1 个输入。
     raw_lines = drv.execute_script(
         "var el = document.getElementById('raw_path_display');"
-        " return el ? el.textContent.split('\\n').filter(function(x){return x.trim()}).length : -1")
+        " if (!el) return -1;"
+        " var lines = el.textContent.split('\\n').map(function(x){return x.trim()})"
+        "   .filter(function(x){return x.length > 0});"
+        " if (lines.length > 0 && lines[0].indexOf('个输入') !== -1) lines.shift();"
+        " return lines.length;")
     vm_val = drv.execute_script(
         "var el = document.getElementById('var_mods_max');"
         " return el ? el.value : null")
