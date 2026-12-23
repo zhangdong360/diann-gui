@@ -2,6 +2,8 @@
 
 # DIANN GUI
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 一个以 **R 包**形式分发的 Shiny 应用：把 [DIA-NN](https://github.com/vdemichev/DiaNN)
 搬进浏览器——在你的 R 会话里构建 DIA-NN 命令，以 Slurm 批处理作业提交到 HPC
 集群，**或直接在本地 Linux 主机上运行**（两种模式都运行官方 DIA-NN 容器镜像
@@ -476,7 +478,7 @@ v1.13 删除了 legacy 中央 shiny-server 共享账号部署（一个共享实�
 
 ## 许可证
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE）— 除 Anthropic, PBC 外，其余主体均适用 MIT 风格的宽松条款。
 
 ## 致谢
 

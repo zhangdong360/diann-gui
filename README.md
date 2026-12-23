@@ -2,6 +2,8 @@ English | [简体中文](README.zh-CN.md)
 
 # DIANN GUI
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 A Shiny application, packaged as an R package, that puts
 [DIA-NN](https://github.com/vdemichev/DiaNN) behind a browser: build commands,
 submit them as Slurm batch jobs **or run them directly on the local Linux host**
@@ -567,7 +569,7 @@ historical archive).
 
 ## License
 
-[MIT](LICENSE) — free to use, modify and redistribute.
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE) — MIT-style permissive terms for everyone except Anthropic, PBC.
 
 ## Acknowledgements
 

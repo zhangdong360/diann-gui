@@ -1,7 +1,7 @@
 Package: diann.gui
 Type: Package
 Title: Web GUI for Submitting and Monitoring DIA-NN Jobs on Slurm Clusters or Linux Workstations
-Version: 1.20.0
+Version: 1.20.1
 Authors@R: person("Zhang Dong", email = "zhangdong_0121@foxmail.com", role = c("aut", "cre"))
 Description: A Shiny dashboard that puts DIA-NN behind a browser: build commands,
     submit them as Slurm batch jobs or run them locally on the GUI host, always
@@ -10,7 +10,7 @@ Description: A Shiny dashboard that puts DIA-NN behind a browser: build commands
     protein-level matrix (pg_matrix) into QC visualisation, limma differential
     analysis, GO/KEGG enrichment and a self-contained HTML report. Supports
     per-user self-hosted runs and command import from pasted DIA-NN command lines.
-License: MIT + file LICENSE
+License: file LICENSE
 Encoding: UTF-8
 Depends:
     R (>= 4.1.0)

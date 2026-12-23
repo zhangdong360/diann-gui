@@ -16,7 +16,7 @@ test_that("parse_param_doc: 头注 (HTML 注释) 不破坏解析", {
   f <- tempfile("pd"); on.exit(unlink(f))
   writeLines(c("<!--",
                "Vendored DIA-NN parameter reference snapshot.",
-               "Copyright (c) DIA-NN authors; not relicensed under diann.gui's MIT license.",
+               "Copyright (c) DIA-NN authors; not relicensed under diann.gui's MITNC-1.0 license.",
                "Retrieved: 2026-10-13.",
                "-->",
                "", "### Command-line reference", "",
