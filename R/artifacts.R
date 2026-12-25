@@ -57,7 +57,7 @@ cleanup_old_artifacts <- function(out_dir, days = 90, now = Sys.time()) {
   script_dir <- file.path(out_dir, "diann_gui_scripts")
   cand <- character(0)
   if (dir.exists(script_dir)) {
-    cand <- c(cand, list.files(script_dir, pattern = "\\.(sh|rc)$|_desc\\.txt$", full.names = TRUE))
+    cand <- c(cand, list.files(script_dir, pattern = "\\.(sh|rc|killed|cancelled|timeout)$|_desc\\.txt$", full.names = TRUE))
   }
   cand <- c(cand, list.files(out_dir, pattern = "\\.pre_[0-9]{8}_[0-9]{6}\\.(tsv|parquet)$", full.names = TRUE))
   cand <- cand[file.exists(cand)]

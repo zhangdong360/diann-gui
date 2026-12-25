@@ -108,9 +108,16 @@ enrich_compute <- function(prep, de, pval_cutoff = 0.05, qval_cutoff = 0.2,
     skipped = TRUE, reason = reason, warnings = warnings, plots = list(), tables = list())
 
   annot <- prep$annot
+  # v1.20.1: 页面在 DE 尚未产出时也会调用到这里 (test-analysis-module 的富集页用例),
+  # de$sig 为 NULL 时 nrow(NULL) 抛 "argument is of length zero", 整个 renderUI 中断。
+  # 统一按 0 条显著处理, 走既有的"显著蛋白不足"跳过分支。
   sig   <- de$sig
+  if (is.null(sig) || !is.data.frame(sig)) sig <- data.frame()
 
   # ---- 前置检查 ----
+  # v1.20.1: 模块在 UI 尚未初始化时会把 min_sig 传成 NULL (testServer 场景),
+  # 0 < NULL 求值为 logical(0), 同样抛 "argument is of length zero"
+  if (is.null(min_sig) || length(min_sig) != 1L || !is.finite(min_sig)) min_sig <- 5
   if (nrow(sig) < min_sig) {
     add_warning(tr_("显著差异蛋白 < %d（当前 %d 个），跳过功能富集", min_sig, nrow(sig)))
     return(skip_result(tr_(

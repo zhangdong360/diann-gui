@@ -1006,7 +1006,7 @@ server <- function(input, output, session) {
       updateTextInput(session, paste0("fm_mass_", i), value = "")
       updateTextInput(session, paste0("fm_sites_", i), value = "")
     }
-    updateNumericInput(session, "var_mods_max", value = 1)
+    updateNumericInput(session, "var_mods_max", value = 2)
     ov$raws <- character(0); ov$raw_dir <- ""; ov$fastas <- character(0)
     ov$lib <- ""; ov$ref <- ""; ov$temp <- ""; ov$out_dir <- ""
     for (ctrl in c("use_imported_raws", "use_imported_raw_dir", "use_imported_lib",
@@ -1216,7 +1216,7 @@ server <- function(input, output, session) {
       cleaned <- try(cleanup_old_artifacts(p$out_dir, cfg_get("RETENTION_DAYS")), silent = TRUE)
       if (!is.numeric(cleaned)) cleaned <- 0L
       job_name <- safe_job_name(p$job_name)
-      sh_path <- file.path(script_dir, sprintf("diann_%s_%s.sh", format(Sys.time(), "%Y%m%d_%H%M%S"), job_name))
+      sh_path <- make_job_script_path(script_dir, job_name)
       desc_path <- if (nz_str(p$project_desc)) sub("\\.sh$", "_desc.txt", sh_path) else ""
       if (nz_str(desc_path)) writeLines(p$project_desc, desc_path)
       pp <- p; pp$script_path <- sh_path; pp$desc_file <- desc_path; pp$job_name <- job_name

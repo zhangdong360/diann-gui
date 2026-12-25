@@ -444,6 +444,7 @@ mod_analysis_server <- function(id, volumes, matrix_req = reactive(NULL),
       min_detect_frac  = input$min_detect_frac,
       min_group_detect = input$min_group_detect,
       impute_method    = input$impute_method %||% "mnar",
+      log_transform    = input$log_transform %||% "auto",
       control_grp      = input$control_grp,
       species          = input$species,
       source           = src_of()
@@ -727,11 +728,14 @@ mod_analysis_server <- function(id, volumes, matrix_req = reactive(NULL),
       req(pp, dd)
       den <- an_deps_check("enrich")
       if (any(!den$installed)) return(NULL)
+      # v1.20.1: 富集参数补默认值。testServer 场景 (以及极端情况下 UI 未渲染) 里
+      # input$en_minsig 是 NULL, 传进 enrich_compute 后 0 < NULL 求值成 logical(0),
+      # 富集页 renderUI 直接报 "argument is of length zero"。
       enrich_compute(pp, dd,
-                     pval_cutoff = input$en_pval,
-                     qval_cutoff = input$en_qval,
+                     pval_cutoff = input$en_pval %||% 0.05,
+                     qval_cutoff = input$en_qval %||% 0.2,
                      p_adjust_method = input$en_padj %||% "BH",
-                     min_sig = input$en_minsig,
+                     min_sig = input$en_minsig %||% 5,
                      use_kegg = isTRUE(input$en_use_kegg),
                      kegg_online = identical(input$en_kegg, "online"))
     })

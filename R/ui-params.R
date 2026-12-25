@@ -161,7 +161,7 @@ param_tabs_ui <- function() {
                   br(),
                   fluidRow(
                     column(3, p_num("var_mods_max", "每肽段最大可变修饰数", "Max var mods per peptide",
-                                    "--var-mods", 1, min = 0, max = 10)),
+                                    "--var-mods", 2, min = 0, max = 10)),
                     column(4, p_chk("met_excision", "N 端甲硫氨酸切除", "Met excision", "--met-excision", FALSE)),
                     column(4, p_chk("reannotate", "用 FASTA 重注释谱库", "Reannotate library", "--reannotate", FALSE))
                   ),

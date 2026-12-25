@@ -360,6 +360,18 @@ combat_correct <- function(mat, batch, groups = NULL, par_prior = TRUE) {
        reason = NA_character_)
 }
 
+# ---- log2 尺度判定 (v1.20.1) ----
+# 线性强度的最大值通常是 1e5-1e8 (DIA 定量常见 ~1e6), 已 log2 的矩阵一般在
+# 10-35 之间。用 max<=40 且 99% 分位<=30 作保守判据: 宁可漏判(仍取 log2)也不
+# 误判(跳过变换), 判错时用户可用 log_transform="raw"/"log2" 显式覆盖。
+infer_already_logged <- function(mat) {
+  v <- suppressWarnings(as.numeric(as.matrix(mat)))
+  v <- v[is.finite(v)]
+  if (!length(v)) return(FALSE)
+  q99 <- as.numeric(stats::quantile(v, 0.99, names = FALSE, type = 7))
+  isTRUE(max(v) <= 40 && q99 <= 30)
+}
+
 # ---- 主流程 ----
 prep_run <- function(raw, params = list(), sample_group_map = NULL, annot_cols = NULL,
                      seed = 42, impute_shift = 1.8, impute_sd_scale = 0.3,
@@ -433,13 +445,17 @@ prep_run <- function(raw, params = list(), sample_group_map = NULL, annot_cols =
   expr_raw[expr_raw <= 0] <- NA   # 0/负值视为缺失 (DIA-NN 习惯)
 
   # ---- 过滤: 污染/反库 + 低检出 ----
+  # v1.20.1: cRAP 污染物在 DIA-NN 输出里是 CON__ 前缀 (CON__P02768),
+  # 描述列常为空, 之前只认 "contaminant"/REV_/DECOY_, 于是一整类污染蛋白
+  # 进入了差异分析与富集背景。
   is_contaminant <- grepl("contaminant", annot$Protein.Group, ignore.case = TRUE) |
+                    grepl("(^|[;,]\\s*)CON__", annot$Protein.Group) |
                     grepl("REV_|DECOY_|^REV|^DECOY", annot$Protein.Group) |
                     grepl("contaminant|Reverse|Decoy", annot$First.Protein.Description,
                           ignore.case = TRUE)
   n_contam <- sum(is_contaminant)
   if (n_contam > 0)
-    add_warning(tr_("过滤了 %d 条污染/反库(REV/DECOY)条目", n_contam))
+    add_warning(tr_("过滤了 %d 条污染/反库(CON__/cRAP、REV/DECOY)条目", n_contam))
 
   keep <- !is_contaminant
   expr_raw <- expr_raw[keep, , drop = FALSE]
@@ -493,7 +509,22 @@ prep_run <- function(raw, params = list(), sample_group_map = NULL, annot_cols =
              paste(snames[dead_samples], collapse = ", ")))
 
   # ---- log2 变换 (归一化在插补之后) ----
-  expr_log2 <- log2(expr_raw)
+  # v1.20.1: 不再无条件取 log2。DIA-NN 的 pg_matrix 是线性强度, 但用户也可能
+  # 直接导入已 log2 的矩阵 (Spectronaut 导出、手工整理表); 再取一次会把差异
+  # 倍数压到 0 附近, limma 的方差模型也随之失真。
+  log_policy <- as.character(params$log_transform %||% "auto")[1]
+  if (!log_policy %in% c("auto", "raw", "log2")) log_policy <- "auto"
+  already_logged <- identical(log_policy, "auto") && infer_already_logged(expr_raw)
+  skip_log2 <- identical(log_policy, "log2") || already_logged
+  if (skip_log2) {
+    expr_log2 <- expr_raw
+    if (already_logged)
+      add_warning(tr_("检测到矩阵取值范围已像 log2 尺度 (最大值 %s), 已跳过 log2 变换; 若判断有误, 请在预处理参数中把 log2 处理改为「强制变换」", round(max(expr_raw, na.rm = TRUE), 2)))
+    else
+      add_warning(tr_("按参数设置跳过 log2 变换 (使用输入矩阵原尺度)"))
+  } else {
+    expr_log2 <- log2(expr_raw)
+  }
   expr_log2[is.na(expr_raw)] <- NA
   expr_norm <- expr_log2     # 插补前 (含 NA)
 

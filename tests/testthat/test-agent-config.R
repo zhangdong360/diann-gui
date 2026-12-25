@@ -6,7 +6,7 @@ test_that("配置写入后可读回, 且权限为 0600", {
   on.exit(unlink(path), add = TRUE)
   cfg <- diann.gui:::agent_config_defaults()
   cfg$base_url <- "http://127.0.0.1:18080/v1"
-  cfg$model <- "/home/zhangd/models/qwen3.8-27b/Qwen3.8-27B-UD-Q5_K_M.gguf"
+  cfg$model <- "/home/demo/models/qwen3.8-27b/Qwen3.8-27B-UD-Q5_K_M.gguf"
   cfg$api_key <- "secret-key"
   diann.gui:::agent_config_write(cfg, path)
   got <- diann.gui:::agent_config_read(path)

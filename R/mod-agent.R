@@ -105,7 +105,10 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
     output$report_pick <- renderUI({
       if (!isTRUE(is_report())) return(NULL)
       r <- report_res()
-      if (is.null(r) || !isTRUE(r$ok) || length(r$candidates) < 2L) return(NULL)
+      # v1.20.1: 候选只有 1 个时也不再卸载控件。此前条件是 <2 就 renderUI(NULL),
+      # 而选中某个报告会把 report_dir 改成该目录、重解析后正好只剩 1 个候选,
+      # 于是"选完下拉就消失", 用户无法再切换报告。
+      if (is.null(r) || !isTRUE(r$ok) || length(r$candidates) < 1L) return(NULL)
       ch <- stats::setNames(
         vapply(r$candidates, function(x) as.character(x$dir), character(1)),
         vapply(r$candidates, function(x)
@@ -317,7 +320,10 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
         snap <- agent_snapshot_report(dg)
         extra <- agent_report_digest_text(dg, max_chars = 16000L)
         msgs <- agent_context_messages("interpret", snap, checks, question = qv,
-                                       lang = cfgv$language, extra = extra)
+                                       lang = cfgv$language, extra = extra,
+                                       history = agent_history_from_log(
+                                         log_msgs(), max_turns = 6L,
+                                         budget = agent_context_budget("interpret")$history))
         # 解读输出较长: 至少给 4096 tokens, 避免 JSON 被截断
         h <- agent_http_launch(cfgv, msgs,
                                max_tokens = max(as.integer(cfgv$max_tokens %||% 2048L), 4096L))
@@ -346,7 +352,10 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
       }
       checks <- agent_checks_run(p, lang = cfgv$language)
       msgs <- agent_context_messages("param_review", snap, checks, question = qv,
-                                     lang = cfgv$language)
+                                     lang = cfgv$language,
+                                     history = agent_history_from_log(
+                                       log_msgs(), max_turns = 6L,
+                                       budget = agent_context_budget("param_review")$history))
       h <- agent_http_launch(cfgv, msgs, max_tokens = cfgv$max_tokens)
       if (!isTRUE(h$ok)) {
         showNotification(sprintf(tr_("启动失败: %s"), h$error %||% "unknown"), type = "error"); return()
@@ -384,6 +393,13 @@ mod_agent_server <- function(id, params, volumes, report_prefill = NULL) {
         showNotification(res$message, type = "error")
         pending(NULL); return()
       }
+      # v1.20.1: 修补过的 JSON 必须显式告知 (此前 repaired 被丢弃, 截断后的
+      # 半截结论和完整结论在界面上完全一样)。
+      .rep <- res$interpretation$repaired %||% res$review$repaired %||% NULL
+      if (!is.null(.rep))
+        showNotification(
+          tr_("模型输出被截断，已自动修补 JSON (%s)；末尾结论可能缺失，请核对原文。", .rep),
+          type = "warning", duration = 12)
       if (identical(pd$mode, "interpret")) {
         f <- tryCatch(agent_review_save(res$interpretation, pd$out_dir),
                       error = function(e) NULL)

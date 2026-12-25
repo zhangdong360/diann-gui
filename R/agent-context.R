@@ -12,9 +12,10 @@ agent_rules_version <- function() "R01-R10/1"
 #   user     = 整条 user 消息上限 (含快照 + 规则 + extra + 问题)
 agent_context_budget <- function(scenario = "param_review") {
   if (identical(as.character(scenario %||% ""), "interpret")) {
-    return(list(system = 16000L, snapshot = 5000L, extra = 16000L, user = 27000L))
+    return(list(system = 16000L, snapshot = 5000L, extra = 16000L, user = 27000L,
+                history = 8000L))
   }
-  list(system = 18000L, snapshot = 4000L, extra = 0L, user = 16000L)
+  list(system = 18000L, snapshot = 4000L, extra = 0L, user = 16000L, history = 4000L)
 }
 
 # 判断提问语言: 有 CJK/非 ASCII 字符按中文, 纯 ASCII 按英文; 无问题时跟随界面语言
@@ -29,6 +30,36 @@ agent_language_note <- function(lang = "zh") {
   } else {
     "请用中文输出 summary 与每条 message。"
   }
+}
+
+# v1.20.1: 追问上下文。界面的"追加提问"此前每次都是全新请求 (history 参数在
+# agent_context_messages / agent_review_run 里都支持, 但 UI 层从未传), 模型看不到
+# 上一轮结论, 会重复自我介绍甚至与上一轮结论矛盾。
+# 日志条目形如 list(role="user", text=...) 或 list(role="assistant", interpret=...)。
+agent_history_from_log <- function(log, max_turns = 6L, budget = 6000L) {
+  if (is.null(log) || !length(log)) return(list())
+  keep <- list()
+  for (m in rev(log)) {
+    if (!is.list(m)) next
+    role <- as.character(m$role %||% "")[1]
+    if (!nzchar(role) || identical(role, "system")) next
+    txt <- m$text %||% m$interpret %||% NULL
+    if (is.null(txt) && is.list(m$review)) txt <- m$review$summary %||% NULL
+    txt <- if (is.null(txt)) "" else trimws(paste(as.character(txt), collapse = intToUtf8(10)))
+    if (!nzchar(txt)) next
+    keep <- c(list(list(role = if (identical(role, "assistant")) "assistant" else "user",
+                        content = txt)), keep)
+    if (length(keep) >= max_turns * 2L) break
+  }
+  if (!length(keep)) return(list())
+  total <- 0L; out <- list()
+  for (i in rev(seq_along(keep))) {
+    n <- nchar(keep[[i]]$content)
+    if (total + n > budget && length(out)) break
+    out <- c(list(keep[[i]]), out)
+    total <- total + n
+  }
+  out
 }
 
 agent_checks_text <- function(checks) {

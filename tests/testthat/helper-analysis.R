@@ -58,6 +58,25 @@ make_fixture_pg_matrix <- function(n_prot = 40, n_rep = 3, groups = c("A", "B"),
     check.names = FALSE, stringsAsFactors = FALSE)
 }
 
+# v1.20.1: 富集用例需要能映射到 ENTREZID 的基因名。make_fixture_pg_matrix 用
+# GENE1..GENE40, 在装了 org.Hs.eg.db 的机器上映射恒为空, 于是「GO/KEGG 主流程」
+# 用例永远走 skipped 分支——这正是评审指出的「主流程从未真跑」。这里换成一组
+# 确定存在于人注释库的基因符号 (蛋白 ID 等其余列保持不变)。
+ENRICH_FIXTURE_SYMBOLS <- c(
+  "ACTB", "GAPDH", "ALB", "TUBB", "EEF1A1", "YWHAZ", "PGK1", "ENO1", "PKM",
+  "LDHA", "LDHB", "TPI1", "CFL1", "PFN1", "ARHGDIA", "TKT", "CA2", "ACTG1",
+  "YWHAE", "YWHAB", "HSP90AA1", "HSPA8", "VIM", "TUBA1A", "RPLP0", "RPS18",
+  "UBC", "SOD1", "CAT", "PRDX1", "HSP90AB1", "HSPA5", "CALR", "HSPD1", "CCT5",
+  "PSMA1", "PSMB1", "RPL13A")
+
+make_fixture_enrich_matrix <- function(n_prot = 40, ...) {
+  df <- make_fixture_pg_matrix(n_prot = n_prot, ...)
+  ctl <- grepl("^(cRAP_|REV_)", df$Protein.Group)
+  sym <- rep(ENRICH_FIXTURE_SYMBOLS, length.out = nrow(df))
+  df$PG.Genes[!ctl] <- sym[!ctl]
+  df
+}
+
 # 夹具写盘 (tsv) 供 read_input_file / 端到端用例
 write_fixture_matrix <- function(df, path) {
   utils::write.table(df, path, sep = "\t", quote = FALSE, row.names = FALSE,

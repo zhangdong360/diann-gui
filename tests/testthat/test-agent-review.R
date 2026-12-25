@@ -86,7 +86,7 @@ test_that("agent_interpret_finalize: sections 归一化、severity 钳制、规�
                      "base_url_host", "temperature", "prompt_version", "rules_version",
                      "digest_generated_at", "question", "summary", "sections",
                      "next_steps", "findings", "confidence", "needs_human_review",
-                     "usage", "elapsed_ms", "chars_sent"))
+                     "repaired", "usage", "elapsed_ms", "chars_sent"))
   expect_length(iv$sections, 2L)
   expect_identical(iv$sections[[2]]$title, "B")
   expect_identical(iv$rules_version, "D01-D06/1")

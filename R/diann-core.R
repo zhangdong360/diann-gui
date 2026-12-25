@@ -336,6 +336,16 @@ make_local_script <- function(p) {
 }
 
 # 预览与提交统一入口: 按执行后端生成脚本
+# 作业脚本路径 (v1.20.1): 秒级时间戳 + 作业名不足以区分同一秒内的两次提交,
+# 第二个作业会覆盖第一个的 .sh/.rc/.cancelled, 状态层把两次运行混成一条。
+# 用 tempfile() 在同一目录内取唯一名, 保留 diann_<时间戳>_<作业名>_ 前缀
+# (保留策略与 _desc.txt 派生都按 .sh 后缀工作, 不受影响)。
+make_job_script_path <- function(script_dir, job_name, now = Sys.time()) {
+  ts <- format(now, "%Y%m%d_%H%M%S")
+  nm <- if (length(job_name) && nzchar(as.character(job_name)[1])) as.character(job_name)[1] else "job"
+  tempfile(pattern = sprintf("diann_%s_%s_", ts, nm), tmpdir = script_dir, fileext = ".sh")
+}
+
 make_job_script <- function(p, backend = "slurm") {
   if (identical(backend, "local")) make_local_script(p) else make_slurm_script(p)
 }
@@ -499,7 +509,7 @@ parse_diann_command <- function(text) {
   res
 }
 # 导入后 var_mods_max 的取值: 命令显式给出 --var-mods 时以显式值优先 (数值旗标循环已写入),
-# 修饰行数仅在无旗标时兜底 (reset 后 UI 基线为默认 1), 两者皆无返回 NULL 保持基线。
+# 修饰行数仅在无旗标时兜底 (reset 后 UI 基线为默认 2, 与预填的氧化+乙酰两行一致), 两者皆无返回 NULL 保持基线。
 # 行数不得覆盖显式值 —— 2026-10-12 事故: --var-mods 5 + 2 行修饰被写成 2, 集群重建库前体数少 12 万
 imported_var_mods_max <- function(pr) {
   v <- pr$num[["--var-mods"]]

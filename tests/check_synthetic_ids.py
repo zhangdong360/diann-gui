@@ -14,9 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-HOME_ROOT_RE = re.compile(r"/share/home/[A-Za-z0-9_.-]+")
+# v1.20.1: 之前只查共享家目录那一层, 于是普通家目录下的真实路径可以直接入库。
+# 两条根路径都查; (?<!share) 让共享路径只按更长的模式命中一次, 不重复报。
+HOME_ROOT_RE = re.compile(r"(?<!share)/home/[A-Za-z0-9_.-]+|/share/home/[A-Za-z0-9_.-]+")
 WIN_RE = re.compile(r"\b([A-Z]):\\[A-Za-z0-9_.\\-]+")
-ALLOWED_HOME = {"/share/home/demo"}
+ALLOWED_HOME = {"/home/demo", "/share/home/demo"}
 ALLOWED_DRIVES = {"C", "I", "M"}
 RAW_OK = re.compile(r"^demo_sample_\d{3}\.raw$")
 FASTA_OK = {
@@ -28,23 +30,25 @@ SPECLIB_OK = {"demo_library.predicted.speclib", "library.speclib"}
 violations = []
 
 
-def check(fname, text):
+def check(fname, text, sink=None):
+    """扫描一个文件的内容; sink 传入 list 时不污染模块级 violations (便于单测)。"""
+    out = violations if sink is None else sink
     for m in set(HOME_ROOT_RE.findall(text)):
         if m not in ALLOWED_HOME:
-            violations.append(f"{fname}: 非白名单根路径 {m}")
+            out.append(f"{fname}: 非白名单根路径 {m}")
     for m in WIN_RE.finditer(text):
         if m.group(1) not in ALLOWED_DRIVES:
-            violations.append(f"{fname}: 非白名单盘符 {m.group(0)[:40]}")
+            out.append(f"{fname}: 非白名单盘符 {m.group(0)[:40]}")
     if Path(fname).parts[:2] == ("tests", "fixtures"):
         for m in re.finditer(r"\b[A-Za-z0-9_]+\.[Rr]aw\b", text):
             if not RAW_OK.match(m.group(0)):
-                violations.append(f"{fname}: 非白名单样本名 {m.group(0)}")
+                out.append(f"{fname}: 非白名单样本名 {m.group(0)}")
         for m in re.finditer(r"\b[A-Za-z0-9_.]+\.fasta\b", text):
             if m.group(0) not in FASTA_OK:
-                violations.append(f"{fname}: 非白名单 FASTA 名 {m.group(0)}")
+                out.append(f"{fname}: 非白名单 FASTA 名 {m.group(0)}")
         for m in re.finditer(r"\b[A-Za-z0-9_.]+\.speclib\b", text):
             if m.group(0) not in SPECLIB_OK:
-                violations.append(f"{fname}: 非白名单谱库名 {m.group(0)}")
+                out.append(f"{fname}: 非白名单谱库名 {m.group(0)}")
 
 
 def main():

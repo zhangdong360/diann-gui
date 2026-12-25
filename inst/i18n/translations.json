@@ -5,6 +5,42 @@
   ],
   "translation": [
     {
+      "zh": "过滤了 %d 条污染/反库(CON__/cRAP、REV/DECOY)条目",
+      "en": "Filtered %d contaminant/decoy (CON__/cRAP, REV/DECOY) entries"
+    },
+    {
+      "zh": "检测到矩阵取值范围已像 log2 尺度 (最大值 %s), 已跳过 log2 变换; 若判断有误, 请在预处理参数中把 log2 处理改为「强制变换」",
+      "en": "The matrix looks like an already log2-scaled input (max %s); log2 transform skipped. If that is wrong, set the log2 option to \"Force log2\" in the preprocessing settings."
+    },
+    {
+      "zh": "按参数设置跳过 log2 变换 (使用输入矩阵原尺度)",
+      "en": "log2 transform skipped as configured (matrix kept on its input scale)"
+    },
+    {
+      "zh": "log2 变换:",
+      "en": "log2 transform:"
+    },
+    {
+      "zh": "自动判断 (已是 log2 尺度则跳过)",
+      "en": "Auto (skip if already log2-scaled)"
+    },
+    {
+      "zh": "强制取 log2",
+      "en": "Force log2"
+    },
+    {
+      "zh": "不取对数 (输入已是 log2)",
+      "en": "No log (input is already log2)"
+    },
+    {
+      "zh": "DIA-NN 矩阵是线性强度, 默认取 log2; 已 log2 的导出矩阵选「自动」会跳过二次对数。",
+      "en": "DIA-NN matrices hold linear intensities and are log2-transformed by default; for already log2-scaled exports, \"Auto\" skips the second log."
+    },
+    {
+      "zh": "模型输出被截断，已自动修补 JSON (%s)；末尾结论可能缺失，请核对原文。",
+      "en": "The model output was truncated and the JSON was auto-repaired (%s); the closing conclusions may be missing — please verify against the raw text."
+    },
+    {
       "zh": "中文",
       "en": "Chinese"
     },

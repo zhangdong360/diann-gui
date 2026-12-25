@@ -27,6 +27,7 @@ NICE="${8:-10}"
 
 MARK_CANCEL="${SCRIPT}.cancelled"
 MARK_TIMEOUT="${SCRIPT}.timeout"
+MARK_KILLED="${SCRIPT}.killed"
 
 # pidfile 先写: GUI 侧最多等 3s; 写失败不影响作业本身, 只影响取消/状态显示
 printf '%s\n' "$$" > "$PIDFILE" 2>/dev/null || true
@@ -51,9 +52,14 @@ else
   rc=$?
 fi
 
-# timeout 命中 (124, 或 KILL 后的 137): 记标记; .rc 已有内容时以作业体为准
-if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+# v1.20.1: 只有 124 才是 timeout 命中。GNU timeout 无论是否用 -k 升级到 KILL,
+# 超时都返回 124; 137 = 128+SIGKILL, 来自 OOM killer / 外部 kill / 集群收作业,
+# 判成"超时"会让排障方向完全走偏, 单独记 .killed 标记。
+if [ "$rc" -eq 124 ]; then
   touch "$MARK_TIMEOUT" 2>/dev/null || true
+  [ -s "$RC" ] || printf '%s' "$rc" > "$RC"
+elif [ "$rc" -eq 137 ]; then
+  touch "$MARK_KILLED" 2>/dev/null || true
   [ -s "$RC" ] || printf '%s' "$rc" > "$RC"
 fi
 # 作业体被外部 signal 杀死等场景未写 .rc 时由运行器补写, 保证状态层 2 有输入

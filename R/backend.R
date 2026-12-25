@@ -96,9 +96,14 @@ backend_info <- function(refresh = FALSE) {
     detect_exec_backend(
       request = exec_backend_request(),
       require_exclusive = isTRUE(cfg_get("LOCAL_REQUIRE_EXCLUSIVE_HOST") %||% TRUE)),
+    # v1.20.1: 配置值非法时不能把错误吞成"警告 + 本地执行"——此前 fallback 把
+    # backend 设成 local、error 置空, backend_startup_check() 于是不阻断, GUI 在
+    # HPC 登录节点上会静默改成本地跑 DIA-NN。现在把原因原样留在 $error 里,
+    # 由启动检查 fail-fast (函数本身仍不抛错, 保持"永不抛出"的调用契约)。
     error = function(e) list(request = "auto", backend = "local", auto = TRUE,
                              slurm_available = FALSE, traces = FALSE,
-                             warn = conditionMessage(e), error = character(0)))
+                             warn = character(0), error = conditionMessage(e),
+                             invalid_request = TRUE))
   try(set_core_const("EXEC_BACKEND_INFO", info), silent = TRUE)
   try(set_core_const("EXEC_BACKEND_RESOLVED", info$backend), silent = TRUE)
   info

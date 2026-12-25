@@ -434,6 +434,9 @@ local_job_state <- function(rec) {
     return(if (local_log_started(rec)) "RUNNING" else "PENDING")
   }
   if (local_marker_exists(rec, "timeout")) return("TIMEOUT")
+  # v1.20.1: 137 = 128+SIGKILL (OOM killer / 外部 kill / 集群收作业),
+  # 由运行器写 .killed 标记, 与「超时」分开判定 (超时只认 124)
+  if (local_marker_exists(rec, "killed")) return("FAILED")
   rc <- local_read_rc(rec)
   if (!is.na(rc)) {
     if (rc == 124L) return("TIMEOUT")
@@ -590,11 +593,40 @@ local_runner_path <- function() {
 
 local_spawn_log <- function(job_id) file.path(local_state_dir(), sprintf("local_%d.spawn.log", as.integer(job_id)))
 local_pidfile <- function(job_id) file.path(local_state_dir(), sprintf("local_%d.pid", as.integer(job_id)))
+# v1.20.1: 派生时由 shell 记下的 $! (setsid/nohup 那一层), 用于 pidfile 超时时
+# 回收进程组——只靠 runner 自写的 pidfile 拿不到 pid, 就只能删记录、留下孤儿。
+local_spawnpid_file <- function(job_id) file.path(local_state_dir(), sprintf("local_%d.spawnpid", as.integer(job_id)))
+
+local_read_spawnpid <- function(job_id) {
+  f <- local_spawnpid_file(job_id)
+  if (!file.exists(f)) return(NA_integer_)
+  v <- suppressWarnings(as.integer(trimws(readLines(f, warn = FALSE)[1])))
+  if (is.na(v) || v <= 0) NA_integer_ else v
+}
+
+# 终止一次未确认启动的派生: 同 UID 校验 -> TERM 进程组/进程树 -> 2s 后 KILL
+local_abort_spawn <- function(job_id) {
+  sp <- local_read_spawnpid(job_id)
+  if (is.na(sp) || sp <= 0) return(invisible(FALSE))
+  uid <- local_proc_uid(sp); cur <- local_current_uid()
+  if (!is.na(uid) && !is.na(cur) && uid != cur) return(invisible(FALSE))
+  if (is.na(local_proc_starttime(sp))) return(invisible(FALSE))
+  pgid <- local_proc_pgid(sp)
+  if (!is.na(pgid) && pgid == sp) local_kill_group(pgid, "TERM") else local_kill_tree(sp, "TERM")
+  for (k in seq_len(20)) {
+    if (is.na(local_proc_starttime(sp))) break
+    Sys.sleep(0.1)
+  }
+  if (!is.na(local_proc_starttime(sp))) {
+    if (!is.na(pgid) && pgid == sp) local_kill_group(pgid, "KILL") else local_kill_tree(sp, "KILL")
+  }
+  invisible(TRUE)
+}
 
 # 清理 30 天前的 pid/spawn 日志 (状态文件本身滚动保留 300 条)
 local_cleanup <- function(days = 30) {
   d <- local_state_dir()
-  fs <- list.files(d, pattern = "^local_[0-9]+\\.(pid|spawn\\.log)$", full.names = TRUE)
+  fs <- list.files(d, pattern = "^local_[0-9]+\\.(pid|spawnpid|spawn\\.log)$", full.names = TRUE)
   if (!length(fs)) return(invisible(0L))
   cutoff <- as.numeric(Sys.time()) - days * 86400
   mt <- suppressWarnings(as.numeric(file.info(fs)$mtime))
@@ -655,8 +687,10 @@ local_submit <- function(p, script_path) {
             as.character(time_sec), as.character(grace), as.character(nice))
   setsid <- Sys.which("setsid")
   prefix <- if (nzchar(setsid)) sprintf("%s ", shQuote(setsid)) else ""
-  cmd <- sprintf("%snohup %s %s >> %s 2>&1 < /dev/null &",
-                 prefix, shQuote(bash), paste(args, collapse = " "), shQuote(spawn_log))
+  spawn_pid_file <- local_spawnpid_file(job_id)
+  cmd <- sprintf("%snohup %s %s >> %s 2>&1 < /dev/null & echo $! > %s",
+                 prefix, shQuote(bash), paste(args, collapse = " "), shQuote(spawn_log),
+                 shQuote(spawn_pid_file))
   spawn_err <- NULL
   tryCatch(system(cmd, wait = TRUE), error = function(e) spawn_err <<- conditionMessage(e))
   if (!is.null(spawn_err)) {
@@ -672,6 +706,13 @@ local_submit <- function(p, script_path) {
     Sys.sleep(0.1)
   }
   if (is.na(pid)) {
+    # v1.20.1: 超时不能只删记录。setsid 派生的运行器会继续跑并往输出目录写,
+    # 界面报"提交失败"而目录里出现半成品, 用户再次提交就混在一起。
+    aborted <- local_abort_spawn(job_id)
+    if (isTRUE(aborted)) {
+      mk <- local_marker(rec, "cancelled")
+      if (nzchar(mk)) try(file.create(mk), silent = TRUE)
+    }
     local_jobs_remove(job_id)
     detail <- if (file.exists(spawn_log)) {
       paste(utils::tail(readLines(spawn_log, warn = FALSE), 3), collapse = " | ")

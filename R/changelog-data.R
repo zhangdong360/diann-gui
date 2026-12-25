@@ -7,6 +7,21 @@
 
 # GUI 更新日志 (新的在前)
 CHANGELOG <- list(
+  list(ver = "v1.20.1", date = "2026-12-06", items = c(
+    "修复: EXEC_BACKEND 非法值不再 fail-open —— backend_info() 的 tryCatch 曾把\"必须是 auto|slurm|local\"吞成「警告 + 本地执行」, 集群登录节点上会静默改本地跑 DIA-NN; 现在错误保留在 $error, run_app() 启动检查直接 stop; init_config/doctor 同步显示为阻断项",
+    "修复: 本地作业 pidfile 等待超时不再留孤儿 —— 派生时用 echo $! 记下 setsid/nohup 那一层 pid, 3 秒未就绪则按 UID 校验后 TERM/KILL 进程组、写 .cancelled 再删记录; 此前只删记录, 运行器继续往输出目录写, 用户再次提交就会混在一起",
+    "修复: rc=137 不再记成「超时」—— GNU timeout 命中即返回 124, 137 = 128+SIGKILL (OOM killer / 外部 kill / 集群收作业); 运行器改为只对 124 写 .timeout, 137 写 .killed, 状态层判「失败」而不是超时",
+    "修复: 同秒同名作业脚本互相覆盖 —— 脚本路径由 sprintf(秒级时间戳 + 作业名) 改为 tempfile() 唯一名 (前缀与 .sh 后缀不变, 保留策略/_desc.txt 派生不受影响)",
+    "修复: 下游分析漏过滤 CON__ 前缀的 cRAP 污染物 (此前只认 contaminant / REV_ / DECOY_ / 描述关键词), 污染物会进入差异分析与富集背景",
+    "修复: log2 不再无条件执行 —— 新增 log_transform = auto|raw|log2 (默认 auto): 矩阵已经是 log2 尺度 (max<=40 且 99% 分位<=30) 时跳过二次对数并显式告警, 判错可强制变换; 分析页「全局参数」新增选择器",
+    "变更: --var-mods 默认值 1 → 2, 与界面预填的两行修饰 (UniMod:35 氧化 M + UniMod:1 蛋白 N 端乙酰) 一致; 此前每个新会话首屏都会因为「填了 2 行但上限是 1」报警, 且第二条修饰不会进入搜索空间",
+    "修复: AI 报告下拉选完就消失 —— 候选数 <2 时 renderUI 返回 NULL, 而选中报告会把目录改写成单候选; 现在 1 个候选也保留控件, 可继续切换",
+    "修复: 模型输出被截断后自动修补却静默展示 —— agent_review_finalize / agent_interpret_finalize 把 repaired 记入归档, 界面弹出「已自动修补, 末尾结论可能缺失」警告",
+    "修复: 追问没有上下文 —— UI 层从未把 history 传给 agent_context_messages (底层早已支持), 追加提问等于每次全新对话; 现从界面日志取最近 6 轮并按场景预算裁剪后传入",
+    "测试: 合成标识闸门补上 /home/<user> 盲区 (此前只查 /share/home), 并新增 tests/python/test_synthetic_ids.py 自证闸门确实会报; 新增 test-v1.20.1-fixes.R 覆盖以上后端/预处理/AI 修复",
+    "修复: 富集页在 DE 尚未产出时 renderUI 中断 —— enrich_compute() 里 de$sig 为 NULL 或 min_sig 未初始化 (NULL) 时, nrow(sig) < min_sig 求值成 logical(0) 抛「argument is of length zero」; 现在两者都归一化后走既有的跳过分支",
+    "测试: 富集主流程用例改用能映射到 ENTREZID 的真实基因符号夹具 (此前 GENE1..GENE40 映射恒为空, 装了注释库的机器上必然 skipped); 断言改为「流程真跑起来 + 背景映射非空」, 不再依赖具体富集条目"
+  )),
   list(ver = "v1.20.0", date = "2026-12-05", items = c(
     "新增: AI 助手第三种入口「下游分析报告」—— 输入报告生成目录 (报告根目录或 analysis_report_* 目录, 根目录自动取最近一次), 由模型读取 analysis_params.json / analysis_digest.json / _results 明细 / 08_summary_report.md, 输出分节解读、观察点与下一步建议; 结果卡新增「AI 解读」快捷入口 (跳转 AI 页并预填目录)",
     "新增: 生成报告时同步落盘 analysis_digest.json (结构化摘要, 随 zip 分发); 旧报告无 digest 时自动降级为 _results/*.csv + 08_summary_report.md 解析, 缺失项在解读卡中明示",

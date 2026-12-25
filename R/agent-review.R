@@ -93,6 +93,10 @@ agent_review_finalize <- function(cfg, snapshot, checks, chat, question = NULL,
     findings = findings,
     confidence = as.character(v$confidence %||% "medium"),
     needs_human_review = isTRUE(v$needs_human_review %||% TRUE),
+    # v1.20.1: 记录 JSON 是否被容错修补过 (引号/尾逗号/截断)。此前 repaired
+    # 只存在于 agent_extract_json 的返回值里, 被 finalize 丢掉, 界面无从知道
+    # 结论是"模型写完的"还是"被截断后被补全的"。
+    repaired = js$repaired %||% NULL,
     usage = chat$usage,
     elapsed_ms = chat$elapsed_ms
   ))
@@ -225,6 +229,10 @@ agent_interpret_finalize <- function(cfg, snapshot, checks, chat, question = NUL
     findings = findings,
     confidence = as.character(v$confidence %||% "medium"),
     needs_human_review = isTRUE(v$needs_human_review %||% TRUE),
+    # v1.20.1: 记录 JSON 是否被容错修补过 (引号/尾逗号/截断)。此前 repaired
+    # 只存在于 agent_extract_json 的返回值里, 被 finalize 丢掉, 界面无从知道
+    # 结论是"模型写完的"还是"被截断后被补全的"。
+    repaired = js$repaired %||% NULL,
     usage = chat$usage,
     elapsed_ms = chat$elapsed_ms,
     chars_sent = if (is.null(chars_sent)) NULL else as.integer(chars_sent)
